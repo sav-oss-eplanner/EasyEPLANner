@@ -55,6 +55,9 @@ namespace EplanDevice
             /// <summary> Частота (обычно мотор). </summary>
             public static readonly Tag FRQ = new Tag(nameof(FRQ), "Частота");
 
+            /// <summary> Сила тока (обычно мотор). </summary>
+            public static readonly Tag AMP = new Tag(nameof(AMP), "Сила тока");
+
             /// <summary> Обороты в минуту (обычно мотор). </summary>
             public static readonly Tag RPM = new Tag(nameof(RPM), "Обороты в минуту");
 
