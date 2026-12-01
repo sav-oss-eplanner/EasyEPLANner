@@ -1,9 +1,6 @@
 name: Auto-update version
 
-permissions:
-  actions: write
-  contents: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: auto-update-version
@@ -24,9 +21,20 @@ jobs:
     name: Auto-update version
     runs-on: windows-latest
     steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: EasyEPLANner
+          permission-actions: write
+          permission-contents: write
+          permission-pull-requests: write
       - uses: actions/checkout@v7
         with:
-          token: ${{ github.token }}
+          token: ${{ steps.app-token.outputs.token }}
           ref: master
           fetch-depth: 0
       - id: date
@@ -71,7 +79,7 @@ jobs:
 
       - name: Create pull request and enable merge queue
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           VERSION_CHANGED: ${{ steps.commit.outputs.changed }}
           VERSION_MONTH_NAME: ${{ steps.date.outputs.MonthName }}
           VERSION_YEAR: ${{ steps.date.outputs.Year }}
