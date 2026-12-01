@@ -56,13 +56,17 @@ jobs:
 
     - id: pass
       if: >-
-        (github.event_name == 'pull_request_target' && steps.organization_membership.outputs.response == '204') ||
         (
           github.event_name == 'pull_request_target' &&
-          github.repository == 'sav-oss-eplanner/EasyEPLANner' &&
-          github.event.pull_request.head.repo.full_name == 'sav-oss-eplanner/EasyEPLANner' &&
-          github.event.pull_request.head.ref == 'automation/auto-version' &&
-          github.event.pull_request.user.login == vars.BOT_APP_LOGIN
+          (
+            steps.organization_membership.outputs.response == '204' ||
+            (
+              github.repository == 'sav-oss-eplanner/EasyEPLANner' &&
+              github.event.pull_request.head.repo.full_name == github.repository &&
+              github.event.pull_request.head.ref == 'automation/auto-version' &&
+              github.event.pull_request.user.login == vars.BOT_APP_LOGIN
+            )
+          )
         ) ||
         github.actor == 'dependabot[bot]' ||
         github.event_name == 'merge_group' ||
