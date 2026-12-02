@@ -29,7 +29,6 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: EasyEPLANner
-          permission-actions: write
           permission-contents: write
           permission-pull-requests: write
       - uses: actions/checkout@v7
@@ -100,7 +99,5 @@ jobs:
             $prNumber = "$prNumber".Trim()
           }
           if (-not $prNumber -or $prNumber -eq 'null') { throw 'Auto-version pull request was not found after creation' }
-          gh workflow run msbuild.yml --repo $env:GITHUB_REPOSITORY --ref $env:AutoVersionBranch --field "ref=$env:AutoVersionBranch"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           gh pr merge $prNumber --auto
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
