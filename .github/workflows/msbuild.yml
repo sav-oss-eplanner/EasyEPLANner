@@ -33,6 +33,10 @@ jobs:
   # --------------------
   # Gatekeeper check
   # --------------------
+  # PRs require an organization-member author, or a member triggering a run with
+  # the "safe to test" label. Dependabot and the in-repository version bot are
+  # explicit exceptions; merge queues, tags, and manual version-branch builds
+  # are admitted by their event-specific checks below.
   check:
     name: Check
     runs-on: windows-latest

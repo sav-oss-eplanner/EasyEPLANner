@@ -17,6 +17,7 @@ env:
   AutoVersionBranch: automation/auto-version
 
 jobs:
+  # Refresh version and copyright metadata, then open a bot PR and enable auto-merge.
   autoversion:
     name: Auto-update version
     runs-on: windows-latest
