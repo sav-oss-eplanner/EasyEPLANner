@@ -105,6 +105,18 @@ namespace EasyEplanner.Tests
             }
         }
 
+        [TestCase("opened_upper_seat_v")]
+        [TestCase("opened_lower_seat_v")]
+        public void SeatActions_IOLinkSingleSeatValveSubtypeIsAllowed(string luaName)
+        {
+            var step = new Step(string.Empty, null, RUN);
+            var action = step.GetActions.First(a => a.LuaName == luaName);
+
+            action.GetDisplayObjects(out _, out var deviceSubTypes, out _);
+
+            CollectionAssert.Contains(deviceSubTypes, DeviceSubType.V_IOLINK_DO1_DI2);
+        }
+
         private static object[] CheckActionsSequenceByLuaNameTestSource()
         {
             var checkedDevices = "checked_devices";
