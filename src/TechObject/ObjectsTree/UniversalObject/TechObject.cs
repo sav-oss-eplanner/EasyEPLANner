@@ -1,4 +1,5 @@
-﻿using LuaInterface;
+﻿using EasyEPlanner;
+using LuaInterface;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -429,7 +430,7 @@ namespace TechObject
             itemsList.Add(modes);
             itemsList.Add(paramsManager);
 
-            if (baseTechObject?.SystemParams.Count > 0)
+            if (systemParams.Count > 0)
             {
                 itemsList.Add(systemParams);
             }
@@ -511,10 +512,30 @@ namespace TechObject
         /// <param name="value">Значение параметра</param>
         public void SetSystemParameter(string luaName, string value)
         {
-            if (baseTechObject?.SystemParams.Count > 0)
+            var foundParam = systemParams.GetParam(luaName);
+            if (foundParam != null)
             {
-                var foundParam = systemParams.GetParam(luaName);
                 foundParam.Value.SetNewValue(value);
+                return;
+            }
+
+            bool hasSystemParameters = systemParams.Count > 0;
+            systemParams.AddUnknownParameter(luaName, value,
+                baseTechObject?.SystemParams);
+            if (!hasSystemParameters)
+            {
+                SetItems();
+            }
+        }
+
+        public void LogUnknownSystemParameters()
+        {
+            foreach (var parameter in systemParams
+                .GetParametersMissingFrom(baseTechObject?.SystemParams))
+            {
+                Logs.AddMessage($"{DisplayText[0]}: системный параметр " +
+                    $"'{parameter.Name}' отсутствует в описании базовых " +
+                    $"объектов. Значение параметра будет сохранено;\n");
             }
         }
 

@@ -2,6 +2,7 @@
 using StaticHelper;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace TechObject
@@ -37,9 +38,32 @@ namespace TechObject
         {
             string res = prefix + $"{LuaName} =\n";
             res += prefix + "\t{\n";
-            res += prefix + "\tvalue = " + value.Value + ",\n";
+            res += prefix + "\tvalue = " + SerializeLuaValue(value.Value) + ",\n";
             res += prefix + "\t},\n";
             return res;
+        }
+
+        private static string SerializeLuaValue(string value)
+        {
+            if (double.TryParse(value, NumberStyles.Float,
+                CultureInfo.CurrentCulture, out double numericValue) ||
+                double.TryParse(value, NumberStyles.Float,
+                CultureInfo.InvariantCulture, out numericValue))
+            {
+                if (!double.IsNaN(numericValue) &&
+                    !double.IsInfinity(numericValue))
+                {
+                    return numericValue.ToString("R",
+                        CultureInfo.InvariantCulture);
+                }
+            }
+
+            string escapedValue = (value ?? string.Empty)
+                .Replace("\\", "\\\\")
+                .Replace("\"", "\\\"")
+                .Replace("\r", "\\r")
+                .Replace("\n", "\\n");
+            return "\"" + escapedValue + "\"";
         }
 
         #region Реализация ITreeViewItem

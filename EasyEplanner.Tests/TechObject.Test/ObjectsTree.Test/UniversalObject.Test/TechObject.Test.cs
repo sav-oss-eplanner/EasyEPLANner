@@ -57,6 +57,35 @@ namespace EasyEplannerTests.TechObjectTest.ObjectsTreeTest.UniversalObjecsTest
         }
 
         [Test]
+        public void SetSystemParameter_UnknownParameter_PreservesValueUntilSave()
+        {
+            var baseTechObject = new BaseTechObject
+            {
+                Name = "Базовый объект",
+                EplanName = "MASTER",
+            };
+            var techObject = new TechObject.TechObject("Объект", x => 1,
+                1, 1, "MASTER", -1, "MasterObj", string.Empty,
+                baseTechObject);
+            techObject.SetSystemParameter("LEGACY_Z", "42.5");
+            techObject.SetSystemParameter("LEGACY_A", "1.5");
+
+            string savedLua = techObject.SaveAsLuaTable("\t\t", 1);
+
+            StringAssert.Contains("LEGACY_Z =", savedLua);
+            StringAssert.Contains("value = 42.5,", savedLua);
+            StringAssert.Contains("LEGACY_A =", savedLua);
+            StringAssert.Contains("value = 1.5,", savedLua);
+            var systemParams = techObject.Items
+                .OfType<SystemParams>()
+                .Single();
+            var luaNames = ((SystemParam[])systemParams.Items)
+                .Select(parameter => parameter.LuaName);
+            CollectionAssert.AreEqual(new[] { "LEGACY_A", "LEGACY_Z" },
+                luaNames);
+        }
+
+        [Test]
         public void SaveAsLuaTable_WritesAttachedObjectsRefsForExport()
         {
             string prefix = "\t\t";

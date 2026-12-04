@@ -1,4 +1,6 @@
-﻿using Editor;
+﻿using System.Globalization;
+using System.Linq;
+using Editor;
 using NUnit.Framework;
 using TechObject;
 
@@ -65,6 +67,75 @@ namespace Tests.TechObject
             string savedCode = systemParam.SaveAsLuaTable(prefix);
 
             Assert.IsEmpty(savedCode);
+        }
+
+        [Test]
+        public void AddUnknownParameter_AndClone_PreservesLuaValue()
+        {
+            var systemParams = new SystemParams();
+            systemParams.AddUnknownParameter("LEGACY_PARAMETER", "42.5");
+
+            var cloned = systemParams.Clone();
+
+            Assert.AreEqual(42.5, double.Parse(cloned
+                .GetParamByLuaName("LEGACY_PARAMETER").Value.Value,
+                CultureInfo.CurrentCulture));
+            StringAssert.Contains("LEGACY_PARAMETER =",
+                cloned.SaveAsLuaTable(string.Empty));
+            StringAssert.Contains("value = 42.5,",
+                cloned.SaveAsLuaTable(string.Empty));
+        }
+
+        [Test]
+        public void AddUnknownParameter_StringValue_EscapesAndSurvivesClone()
+        {
+            var systemParams = new SystemParams();
+            systemParams.AddUnknownParameter("LEGACY_PARAMETER",
+                "legacy \"value\"");
+
+            var cloned = systemParams.Clone();
+            string savedLua = cloned.SaveAsLuaTable(string.Empty);
+
+            StringAssert.Contains("value = \"legacy \\\"value\\\"\",",
+                savedLua);
+        }
+
+        [Test]
+        public void SortUnknownParameters_AlphabeticallyAfterBaseParameters()
+        {
+            var baseParameters = new SystemParams();
+            baseParameters.AddParam(new SystemParam(baseParameters.GetIdx,
+                "Known Z", 1, string.Empty, "KNOWN_Z"));
+            baseParameters.AddParam(new SystemParam(baseParameters.GetIdx,
+                "Known A", 2, string.Empty, "KNOWN_A"));
+            var systemParams = baseParameters.Clone();
+            systemParams.AddUnknownParameter("LEGACY_Z", "26",
+                baseParameters);
+            systemParams.AddUnknownParameter("LEGACY_A", "1",
+                baseParameters);
+
+            var luaNames = ((SystemParam[])systemParams.Items)
+                .Select(parameter => parameter.LuaName);
+            CollectionAssert.AreEqual(new[]
+            {
+                "KNOWN_Z", "KNOWN_A", "LEGACY_A", "LEGACY_Z",
+            }, luaNames);
+        }
+
+        [Test]
+        public void SetUpFromBaseTechObject_PreservesParametersMissingFromNewSchema()
+        {
+            var currentParams = new SystemParams();
+            currentParams.AddUnknownParameter("LEGACY_PARAMETER", "7");
+            var newBaseParams = new SystemParams();
+            newBaseParams.AddParam(new SystemParam(newBaseParams.GetIdx,
+                "Известный параметр", 1, string.Empty, "KNOWN_PARAMETER"));
+
+            currentParams.SetUpFromBaseTechObject(newBaseParams);
+
+            Assert.AreEqual("7", currentParams
+                .GetParamByLuaName("LEGACY_PARAMETER").Value.Value);
+            Assert.IsNotNull(currentParams.GetParamByLuaName("KNOWN_PARAMETER"));
         }
 
         [Test]

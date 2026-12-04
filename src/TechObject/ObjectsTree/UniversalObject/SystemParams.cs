@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Editor;
 
@@ -76,6 +77,34 @@ namespace TechObject
             return foundParam;
         }
 
+        public SystemParam GetParamByLuaName(string luaName)
+        {
+            return parameters.FirstOrDefault(x => x.LuaName == luaName);
+        }
+
+        public IEnumerable<SystemParam> GetParametersMissingFrom(
+            SystemParams baseParameters)
+        {
+            return parameters.Where(parameter =>
+                baseParameters?.GetParamByLuaName(parameter.LuaName) == null);
+        }
+
+        public void SortUnknownParameters(SystemParams baseParameters)
+        {
+            var knownParameters = parameters
+                .Where(parameter => baseParameters?.GetParamByLuaName(
+                    parameter.LuaName) != null)
+                .ToList();
+            var unknownParameters = GetParametersMissingFrom(baseParameters)
+                .OrderBy(parameter => parameter.LuaName,
+                    StringComparer.OrdinalIgnoreCase)
+                .ThenBy(parameter => parameter.LuaName,
+                    StringComparer.Ordinal)
+                .ToList();
+
+            parameters = knownParameters.Concat(unknownParameters).ToList();
+        }
+
         #region Реализация ITreeViewItem
         override public string[] DisplayText
         {
@@ -100,12 +129,22 @@ namespace TechObject
             {
                 string newName = newParam.Name;
                 string newValueStr = newParam.Value.Value;
-                double newValue = Convert.ToDouble(newValueStr);
                 string newMeter = newParam.Meter;
                 string newNameLua = newParam.LuaName;
 
-                var newPar = new SystemParam(GetIdx, newName, newValue,
+                var newPar = new SystemParam(GetIdx, newName, 0,
                     newMeter, newNameLua);
+                if (double.TryParse(newValueStr, NumberStyles.Float,
+                    CultureInfo.CurrentCulture, out double numericValue) ||
+                    double.TryParse(newValueStr, NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out numericValue))
+                {
+                    newPar.Value.SetValue(numericValue);
+                }
+                else
+                {
+                    newPar.Value.SetValue(newValueStr);
+                }
                 newPar.Parent = this;
 
                 parameters.Add(newPar);
@@ -138,11 +177,27 @@ namespace TechObject
 
         public void AddParam(SystemParam param)
         {
+            param.Parent = this;
             parameters.Add(param);
+        }
+
+        public SystemParam AddUnknownParameter(string luaName, string value,
+            SystemParams baseParameters = null)
+        {
+            var parameter = new SystemParam(GetIdx, luaName, 0,
+                string.Empty, luaName);
+            parameter.Value.SetValue(value ?? string.Empty);
+            AddParam(parameter);
+            SortUnknownParameters(baseParameters);
+            return parameter;
         }
 
         public void SetUpFromBaseTechObject(SystemParams systemParams)
         {
+            var unknownParameters = parameters
+                .Where(parameter =>
+                    systemParams.GetParamByLuaName(parameter.LuaName) == null)
+                .ToList();
             parameters.Clear();
 
             var insertingParameters = systemParams.parameters;
@@ -150,6 +205,13 @@ namespace TechObject
             {
                 parameters.Add(parameter);
             }
+
+            foreach (var parameter in unknownParameters)
+            {
+                InsertCopy(parameter);
+            }
+
+            SortUnknownParameters(systemParams);
         }
 
         public override string SystemIdentifier => "process_parameter";
