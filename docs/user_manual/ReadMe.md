@@ -1830,8 +1830,8 @@ ProjectTestEnabled=True
 2. Включать (включение устройств с задержкой) - **DO**, **M**, **V**;
 3. Включать реверс - **M**;
 4. Выключать (выключение устройств с задержкой) - **DO**, **M**, **V**;
-5. Верхние седла - **V**, **DO** с подтипами **V_MIXPROOF**, **V_AS_MIXPROOF**, **V_IOLINK_MIXPROOF**, **V_VIRT**, **DO**, **DO_VIRT**;
-6. Нижние седла - **V**, **DO** с подтипами **V_MIXPROOF**, **V_AS_MIXPROOF**, **V_IOLINK_MIXPROOF**, **V_VIRT**, **DO**, **DO_VIRT**;
+5. Верхние седла - **V**, **DO** с подтипами **V_MIXPROOF**, **V_AS_MIXPROOF**, **V_IOLINK_MIXPROOF**, **V_IOLINK_DO1_DI2**, **V_IOL_TERMINAL_MIXPROOF_DO3**, **V_VIRT**, **DO**, **DO_VIRT**;
+6. Нижние седла - **V**, **DO** с подтипами **V_MIXPROOF**, **V_AS_MIXPROOF**, **V_IOLINK_MIXPROOF**, **V_IOLINK_DO1_DI2**, **V_MINI_FLUSHING**, **V_IOL_TERMINAL_MIXPROOF_DO3**, **V_VIRT**, **DO**, **DO_VIRT**;
 7. Сигналы для включения - **DI**, **GS**;
 8. Устройства
     * DI - **DI**, **SB**, **GS**, **FS**, **LS**;
