@@ -57,11 +57,12 @@ namespace TechObject
             }
         }
 
-        public void ModifyRestrictObj(int oldObjN, int newObjN)
+        public void ModifyRestrictObj(int oldObjN, int newObjN,
+            int ownerModeNum)
         {
             foreach (Restriction restrict in restrictions)
             {
-                restrict.ModifyRestrictObj(oldObjN, newObjN);
+                restrict.ModifyRestrictObj(oldObjN, newObjN, ownerModeNum);
             }
         }
 

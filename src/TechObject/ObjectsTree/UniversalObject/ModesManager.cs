@@ -241,6 +241,14 @@ namespace TechObject
             }
         }
 
+        public void CopyRestrictionsToSimilarObjects()
+        {
+            foreach (var mode in modes)
+            {
+                mode.CopyRestrictionsToSimilarObjects();
+            }
+        }
+
         public void ChangeModeNum(TechObject techObject, int prev, int curr)
         {
             foreach (Mode mode in modes)
@@ -419,6 +427,10 @@ namespace TechObject
             newOperation.ChangeCrossRestriction(targetOperation);
 
             newOperation.AddParent(this);
+            if (oldN != newN)
+            {
+                newOperation.CopyRestrictionsToSimilarObjects();
+            }
             return newOperation;
         }
 
@@ -461,9 +473,18 @@ namespace TechObject
             }
 
             ChangeRestrictionModeOwner(newOperation);
+            int newN = TechObjectManager.GetInstance()
+                .GetTechObjectN(Owner);
+            int oldN = TechObjectManager.GetInstance()
+                .GetTechObjectN(copiedOperation.Owner.Owner);
+            newOperation.ModifyRestrictObj(oldN, newN);
             newOperation.ChangeCrossRestriction();
 
             newOperation.AddParent(this);
+            if (oldN != newN)
+            {
+                newOperation.CopyRestrictionsToSimilarObjects();
+            }
             return newOperation;
         }
 

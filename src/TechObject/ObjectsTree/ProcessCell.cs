@@ -180,6 +180,10 @@ namespace TechObject
                 newObject.Equipment.ModifyDevNames();
 
                 newObject.AddParent(this);
+                if (oldObjNum != newObjNum)
+                {
+                    newObject.ModesManager.CopyRestrictionsToSimilarObjects();
+                }
                 return newObject;
             }
             else
@@ -244,6 +248,10 @@ namespace TechObject
                 newObject.ChangeCrossRestriction(techObject);
 
                 newObject.AddParent(this);
+                if (oldObjNum != newObjNum)
+                {
+                    newObject.ModesManager.CopyRestrictionsToSimilarObjects();
+                }
                 return newObject;
             }
 
