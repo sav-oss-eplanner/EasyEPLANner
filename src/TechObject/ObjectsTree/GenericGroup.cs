@@ -105,6 +105,8 @@ namespace TechObject
             clone.AddParent(this);
 
             genericTechObject.Update();
+            clone.ChangeCrossRestriction();
+            clone.ModesManager.CopyRestrictionsToSimilarObjects();
 
             return clone;
         }
