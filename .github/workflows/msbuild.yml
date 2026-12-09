@@ -333,7 +333,7 @@ jobs:
 
     - name: Create Release
       id: create_release
-      uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64
+      uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       with:
