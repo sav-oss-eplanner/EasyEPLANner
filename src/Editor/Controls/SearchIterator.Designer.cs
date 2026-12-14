@@ -28,7 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(SearchIterator));
+            System.ComponentModel.ComponentResourceManager resources = new EasyEPlanner.Properties.EplanComponentResourceManager(typeof(SearchIterator));
             this.upButton = new System.Windows.Forms.Button();
             this.downButton = new System.Windows.Forms.Button();
             this.drawPanel = new System.Windows.Forms.Panel();

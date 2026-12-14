@@ -31,7 +31,7 @@ namespace IO.View
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(IOViewControl));
+            System.ComponentModel.ComponentResourceManager resources = new EasyEPlanner.Properties.EplanComponentResourceManager(typeof(IOViewControl));
             this.MainTableLayoutPanel = new System.Windows.Forms.TableLayoutPanel();
             this.StructPLC = new BrightIdeasSoftware.TreeListView();
             this.ViewItemImageList = new System.Windows.Forms.ImageList(this.components);
