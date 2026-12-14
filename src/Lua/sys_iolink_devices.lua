@@ -67,6 +67,9 @@ local iolink_devices =
     { articleName = "BURKERT.8694", sizeIn = 5, sizeOut = 2.5},
     -- HLA
     { articleName = "PXC.1191993", sizeIn = 0, sizeOut = 1 },
+    { articleName = "PXC.1801970", sizeIn = 0, sizeOut = 1.5 }, -- PSD-SC IOL S15 AE, with siren
+    { articleName = "PXC.1801971", sizeIn = 0, sizeOut = 1.5 }, -- PSD-SC IOL S9 AE, with siren
+    { articleName = "PXC.1801972", sizeIn = 0, sizeOut = 1 }, -- PSD-SC IOL S9, without siren
     -- G
     { articleName = "PXC.1252696", sizeIn = 9, sizeOut = 3.5 },
     { articleName = "PXC.1252697", sizeIn = 9, sizeOut = 3.5 },
