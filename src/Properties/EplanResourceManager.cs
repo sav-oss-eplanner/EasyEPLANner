@@ -15,6 +15,7 @@ namespace EasyEPlanner.Properties
     internal sealed class EplanResourceManager : ResourceManager
     {
         private readonly Assembly resourceAssembly;
+        private readonly object resourceSetLock = new object();
         private ResourceSet resourceSet;
 
         public EplanResourceManager(string baseName, Assembly assembly)
@@ -29,7 +30,7 @@ namespace EasyEPlanner.Properties
             if (resourceSet != null || !createIfNotExists)
                 return resourceSet;
 
-            lock (this)
+            lock (resourceSetLock)
             {
                 if (resourceSet == null)
                 {
@@ -52,6 +53,7 @@ namespace EasyEPlanner.Properties
     {
         private readonly Assembly resourceAssembly;
         private readonly string resourceBaseName;
+        private readonly object resourceSetLock = new object();
         private ResourceSet resourceSet;
 
         public EplanComponentResourceManager(Type resourceSource)
@@ -67,7 +69,7 @@ namespace EasyEPlanner.Properties
             if (resourceSet != null || !createIfNotExists)
                 return resourceSet;
 
-            lock (this)
+            lock (resourceSetLock)
             {
                 if (resourceSet == null)
                 {
