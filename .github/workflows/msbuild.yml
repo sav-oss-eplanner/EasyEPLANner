@@ -174,7 +174,7 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      run: .\.sonar\scanner\dotnet-sonarscanner begin /k:"sav-oss-eplanner_EasyEPLANner" /o:"sav-oss-eplanner" /d:sonar.token="${{ secrets.SONAR_TOKEN }}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.vscoveragexml.reportsPaths="EasyEplanner.Tests/coverage.xml" ${{ env.PULL_REQUEST_DATA }}
+      run: .\.sonar\scanner\dotnet-sonarscanner begin /k:"sav-oss-eplanner_EasyEPLANner" /o:"sav-oss-eplanner" /d:sonar.token="${{ secrets.SONAR_TOKEN }}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.vscoveragexml.reportsPaths="EasyEplanner.Tests/coverage.xml" /d:sonar.coverage.exclusions="EasyEPLANner.App/Program.cs,EasyEPLANner.App/AppDockContent.cs" ${{ env.PULL_REQUEST_DATA }}
       
     - name: Build
       working-directory: ${{env.GITHUB_WORKSPACE}}

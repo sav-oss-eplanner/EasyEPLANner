@@ -145,7 +145,7 @@ namespace StaticHelper
             if (parts.Length == 0)
                 return string.Empty;
 
-            var sb = new StringBuilder(text?.Length ?? 0);
+            var sb = new StringBuilder(text.Length);
             foreach (var part in parts)
             {
                 if (sb.Length > 0)

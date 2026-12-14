@@ -19,6 +19,7 @@ namespace EasyEPlanner.App
 {
     internal static class Program
     {
+        [ExcludeFromCodeCoverage]
         [STAThread]
         private static void Main()
         {

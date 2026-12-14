@@ -94,6 +94,16 @@ namespace EasyEplannerTests.StaticHelperTest
                 "first. second", "other"));
         }
 
+        [TestCase("one line", "one line")]
+        [TestCase("first.\nsecond", "first. second")]
+        [TestCase("first;\nsecond", "first; second")]
+        public void NormalizeDescription_HandlesSingleLinesAndExistingPunctuation(
+            string input, string expected)
+        {
+            Assert.AreEqual(expected,
+                EplanMultilineText.NormalizeDescription(input));
+        }
+
         [Test]
         public void NormalizeDescription_JoinsLinesWithDotSpace()
         {

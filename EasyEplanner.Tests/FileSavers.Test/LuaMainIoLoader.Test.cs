@@ -102,6 +102,27 @@ nodes =
         }
 
         [Test]
+        public void LoadFromLua_InvalidModuleDefinitionCreatesStub()
+        {
+            const string lua = @"
+nodes =
+{
+    {
+        name = 'A1',
+        ntype = 203,
+        n = 1,
+        modules = { { 'not-a-module-number' } },
+    },
+}
+";
+
+            LuaMainIoLoader.LoadFromLua(lua);
+
+            var module = IOManager.GetInstance().IONodes[0].IOModules[0];
+            Assert.AreEqual(IOModuleInfo.Stub.Name, module.Info.Name);
+        }
+
+        [Test]
         public void LoadFromLua_BindsDeviceChannelsToModuleClamps()
         {
             const string lua = @"
@@ -460,6 +481,21 @@ nodes =
             Assert.AreEqual(1, IOManager.GetInstance().IONodes.Count);
             Assert.AreEqual(0,
                 IOManager.GetInstance().IONodes[0].ExtensionModules.Count);
+        }
+
+        [Test]
+        public void LoadFromLua_SkipsExtensionNodeWhenNoParentWasLoaded()
+        {
+            const string lua = @"
+nodes =
+{
+    { name = 'A1.1', ntype = 300, IP = '10.0.0.2' },
+}
+";
+
+            LuaMainIoLoader.LoadFromLua(lua);
+
+            Assert.IsEmpty(IOManager.GetInstance().IONodes);
         }
 
         [Test]
@@ -845,6 +881,69 @@ devices =
             Assert.AreEqual(2.0, pid.Parameters[IODevice.Parameter.P_k]);
             Assert.AreEqual(3.0, pid.Parameters[IODevice.Parameter.P_Ti]);
             Assert.AreEqual(0.01, pid.Parameters[IODevice.Parameter.P_Td]);
+        }
+
+        [Test]
+        public void LoadFromLua_MapsOrderedRuntimeValuesToNonNullParameters()
+        {
+            int subtypeIndex = DeviceSubType.V_IOLINK_VTUG_DO1.GetIndex();
+            string lua = $@"
+devices =
+{{
+    {{
+        name = 'TANK1V1',
+        descr = 'Valve',
+        dtype = 0,
+        subtype = {subtypeIndex},
+        article = '',
+        rt_par = {{ 4 }},
+    }},
+}}
+";
+
+            LuaMainIoLoader.LoadFromLua(lua);
+
+            var runtimeParameters = DeviceManager.GetInstance()
+                .GetDevice("TANK1V1").RuntimeParameters;
+            Assert.IsNull(runtimeParameters["R_VTUG_NUMBER"]);
+            Assert.AreEqual(4.0, runtimeParameters["R_VTUG_SIZE"]);
+        }
+
+        [Test]
+        public void LoadFromLua_UsesNodeNumberFallbackForModules()
+        {
+            const string lua = @"
+nodes =
+{
+    {
+        name = 'A0',
+        ntype = 100,
+        n = 1,
+        modules = { { 530 } },
+    },
+}
+";
+
+            LuaMainIoLoader.LoadFromLua(lua);
+
+            Assert.AreEqual(2,
+                IOManager.GetInstance().IONodes[0]
+                    .IOModules[0].PhysicalNumber);
+        }
+
+        [Test]
+        public void LoadFromLua_UsesFallbackForInvalidNumericField()
+        {
+            const string lua = @"
+nodes =
+{
+    { name = 'A100', ntype = 100, n = 'invalid' },
+}
+";
+
+            LuaMainIoLoader.LoadFromLua(lua);
+
+            Assert.AreEqual(1, IOManager.GetInstance().IONodes[0].N);
         }
 
         [Test]

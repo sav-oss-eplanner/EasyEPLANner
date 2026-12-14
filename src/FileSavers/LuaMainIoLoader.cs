@@ -184,9 +184,6 @@ namespace EasyEPlanner
         private static void LoadExtensionNode(LuaTable nodeTable, string name)
         {
             var match = ExtensionNodeNameRegex.Match(name);
-            if (!match.Success)
-                return;
-
             int parentNumber = int.Parse(match.Groups["parent"].Value);
             int extensionNumber = int.Parse(match.Groups["ext"].Value);
             int parentIdx = FindNodeIndexByNumber(parentNumber);
@@ -266,10 +263,7 @@ namespace EasyEPlanner
         /// </summary>
         private static IEnumerable<object> OrderLuaTableKeys(LuaTable table)
         {
-            if (table?.Keys is not IEnumerable keys)
-                return Array.Empty<object>();
-
-            return keys.Cast<object>()
+            return table.Keys.Cast<object>()
                 .OrderBy(k =>
                 {
                     try { return Convert.ToDouble(k); }
@@ -279,10 +273,7 @@ namespace EasyEPlanner
 
         private static IEnumerable<object> EnumerateLuaValues(LuaTable table)
         {
-            if (table?.Values is not IEnumerable values)
-                return Array.Empty<object>();
-
-            return values.Cast<object>();
+            return table.Values.Cast<object>();
         }
 
         private static void TryAddModuleAtPosition(IIONode node,
@@ -349,9 +340,6 @@ namespace EasyEPlanner
             out int moduleNumber)
         {
             moduleNumber = -1;
-            if (moduleEntry == null)
-                return false;
-
             if (moduleEntry is double or float or int or long)
             {
                 moduleNumber = ToInt(moduleEntry, -1);
@@ -376,10 +364,7 @@ namespace EasyEPlanner
 
         private static IEnumerable<object> EnumerateLuaKeys(LuaTable table)
         {
-            if (table?.Keys is not IEnumerable keys)
-                return Array.Empty<object>();
-
-            return keys.Cast<object>();
+            return table.Keys.Cast<object>();
         }
 
         private static void GetInAndOutOffset(IIONode node,
@@ -470,7 +455,7 @@ namespace EasyEPlanner
         private static void FillSnapshotParameters(DeviceLuaSnapshot snapshot,
             LuaTable parTable)
         {
-            if (snapshot == null || parTable == null)
+            if (parTable == null)
                 return;
 
             if (TryLoadNamedNumericTable(parTable, out var namedValues))
@@ -487,7 +472,7 @@ namespace EasyEPlanner
         private static void FillSnapshotRuntimeParameters(
             DeviceLuaSnapshot snapshot, LuaTable rtParTable)
         {
-            if (snapshot == null || rtParTable == null)
+            if (rtParTable == null)
                 return;
 
             if (TryLoadNamedNumericTable(rtParTable, out var namedValues))
@@ -505,7 +490,7 @@ namespace EasyEPlanner
         private static void FillSnapshotProperties(DeviceLuaSnapshot snapshot,
             LuaTable propTable)
         {
-            if (snapshot == null || propTable == null)
+            if (propTable == null)
                 return;
 
             foreach (var key in EnumerateLuaKeys(propTable))
@@ -562,10 +547,10 @@ namespace EasyEPlanner
             // При сохранении пишутся только непустые; если пользователь
             // задал бывшие null — число значений = числу всех ключей.
             IList<IODevice.Parameter> targetKeys = allKeys;
-            if (values.Count != allKeys.Count)
+            if (values.Count != allKeys.Count &&
+                values.Count == nonNullKeys.Count)
             {
-                targetKeys = values.Count == nonNullKeys.Count ?
-                    nonNullKeys : allKeys;
+                targetKeys = nonNullKeys;
             }
 
             int count = Math.Min(values.Count, targetKeys.Count);
@@ -599,10 +584,10 @@ namespace EasyEPlanner
                 .ToList();
 
             IList<string> targetKeys = allKeys;
-            if (values.Count != allKeys.Count)
+            if (values.Count != allKeys.Count &&
+                values.Count == nonNullKeys.Count)
             {
-                targetKeys = values.Count == nonNullKeys.Count ?
-                    nonNullKeys : allKeys;
+                targetKeys = nonNullKeys;
             }
 
             int count = Math.Min(values.Count, targetKeys.Count);

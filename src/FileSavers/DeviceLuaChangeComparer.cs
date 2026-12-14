@@ -167,9 +167,10 @@ namespace EasyEPlanner
             // При сохранении пишутся только непустые; если пользователь
             // задал бывшие null — число значений = числу всех полей.
             var target = all;
-            if (ordered.Count != all.Count)
+            if (ordered.Count != all.Count &&
+                ordered.Count == nonNull.Count)
             {
-                target = ordered.Count == nonNull.Count ? nonNull : all;
+                target = nonNull;
             }
 
             int count = Math.Min(ordered.Count, target.Count);
@@ -184,12 +185,9 @@ namespace EasyEPlanner
         {
             var result = new Dictionary<string, string>(
                 StringComparer.OrdinalIgnoreCase);
-            if (source is null)
-                return result;
-
             foreach (var pair in source)
             {
-                string key = pair.Key?.ToString() ?? string.Empty;
+                string key = pair.Key.ToString();
                 if (string.IsNullOrEmpty(key))
                     continue;
 

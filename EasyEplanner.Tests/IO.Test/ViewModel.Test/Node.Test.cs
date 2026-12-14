@@ -13,6 +13,31 @@ namespace IOTests
     public class NodeTest
     {
         [Test]
+        public void EmptyNode_IsPlaceholderAndDoesNotCreateProperties()
+        {
+            var ioNode = Mock.Of<IIONode>(item =>
+                item.N == 3 &&
+                item.Name == string.Empty &&
+                item.Type == IONode.TYPES.T_EMPTY &&
+                item.Function == null &&
+                item.CanDisableNtype &&
+                !item.NtypeEnabled &&
+                item.IOModules == new List<IIOModule>() &&
+                item.ExtensionModules == new List<IIONode>());
+
+            var node = new Node(ioNode, Mock.Of<ILocation>());
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual("3. Заглушка", node.Name);
+                Assert.IsEmpty(node.Items);
+                Assert.IsFalse(node.Expanded);
+                node.Expanded = true;
+                Assert.IsTrue(node.IsNtypeDisabled);
+            });
+        }
+
+        [Test]
         public void Getters_WithoutEplanFunction_UsesNodeIp()
         {
             var ioNode = Mock.Of<IIONode>(n =>

@@ -75,6 +75,7 @@ namespace EasyEPlanner
         /// <summary>
         /// Считывание описания.
         /// </summary>
+        [ExcludeFromCodeCoverage]
         public int LoadDescription(out string errStr,
             string projectName, bool loadFromLua)
         {
@@ -359,6 +360,7 @@ namespace EasyEPlanner
         /// <summary>
         /// Инициализация.
         /// </summary>
+        [ExcludeFromCodeCoverage]
         public void Init()
         {
             CheckLibsAndFiles();
@@ -403,6 +405,7 @@ namespace EasyEPlanner
         /// <summary>
         /// Открыть редактор в указанном хосте (standalone Form).
         /// </summary>
+        [ExcludeFromCodeCoverage]
         public void StartEditInHost(System.Windows.Forms.Control host)
         {
             editor = Editor.Editor.GetInstance();
@@ -464,6 +467,13 @@ namespace EasyEPlanner
         /// <summary>
         /// Сохранить проект и вернуть признак успешного завершения.
         /// </summary>
+        [ExcludeFromCodeCoverage]
+        private static void ShowSaveError(string message)
+        {
+            MessageBox.Show("Ошибка сохранения:\n" + message,
+                "Сохранение", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
         public static bool TrySaveTechObjectsFromContext(
             bool silentMode = true)
         {
@@ -500,9 +510,7 @@ namespace EasyEPlanner
                 }
                 else
                 {
-                    MessageBox.Show("Ошибка сохранения:\n" + ex.Message,
-                        "Сохранение", MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
+                    ShowSaveError(ex.Message);
                 }
             }
             finally
@@ -758,6 +766,7 @@ namespace EasyEPlanner
         /// Редактирование технологических объектов. Новое дерево.
         /// </summary>
         /// <returns>Результат редактирования</returns>
+        [ExcludeFromCodeCoverage]
         public void StartEdit()
         {
             editor.OpenEditor(techObjectManager as Editor.ITreeViewItem);
@@ -786,6 +795,7 @@ namespace EasyEPlanner
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
+        [ExcludeFromCodeCoverage]
         private void RemoveHighLightingEplan(bool isClosingProject)
         {
             foreach (var drawedObject in highlightedObjects

@@ -27,6 +27,19 @@ namespace EasyEplannerTests.ProjectContext
         }
 
         [Test]
+        public void TryValidateProjectFolder_ReturnsReason_WhenPathIsInvalid()
+        {
+            const string invalidPath = "invalid\0path";
+
+            bool isValid = FileProjectContext.TryValidateProjectFolder(
+                invalidPath, out string fullPath, out string reason);
+
+            Assert.IsFalse(isValid);
+            Assert.AreEqual(invalidPath, fullPath);
+            Assert.AreEqual("указан некорректный путь к папке", reason);
+        }
+
+        [Test]
         public void TryValidateProjectFolder_ReturnsReason_WhenDirectoryIsMissing()
         {
             string missingFolder = Path.Combine(Path.GetTempPath(),

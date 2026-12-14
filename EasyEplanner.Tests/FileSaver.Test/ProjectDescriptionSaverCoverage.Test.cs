@@ -67,11 +67,10 @@ namespace EasyEplannerTests
         [Test]
         public void SaveMainIoFile_WhenProjectHasNoIoAndFileIsMissing_SkipsCreation()
         {
-            Directory.CreateDirectory(temporaryRoot);
-
             ProjectDescriptionSaver.SaveMainIoFile("EmptyProject",
                 temporaryRoot);
 
+            Assert.IsTrue(Directory.Exists(temporaryRoot));
             Assert.IsFalse(File.Exists(Path.Combine(temporaryRoot,
                 "main.io.lua")));
         }

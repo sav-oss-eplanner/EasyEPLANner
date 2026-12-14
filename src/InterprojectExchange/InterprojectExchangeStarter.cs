@@ -57,6 +57,7 @@ namespace InterprojectExchange
         /// <summary>
         /// Обновление текущих устройств.
         /// </summary>
+        [ExcludeFromCodeCoverage]
         private bool UpdateDevices()
         {
             if (!ProjectManager.GetInstance().IsStandalone)

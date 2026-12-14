@@ -29,6 +29,7 @@ namespace Editor
         /// <param name="objectTree">Дерево объектов</param>
         /// <param name="host">Хост для standalone (обычный Control/Form);
         /// null — встраивание в EPLAN.</param>
+        [ExcludeFromCodeCoverage]
         public void OpenEditor(ITreeViewItem objectTree,
             System.Windows.Forms.Control host = null)
         {

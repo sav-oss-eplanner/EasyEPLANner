@@ -18,6 +18,11 @@ namespace EasyEPlanner
         public static Func<IReadOnlyList<DeviceLuaChange>, bool> ConfirmChanges
         { get; set; } = AskUser;
 
+        /// <summary>
+        /// Обработчик ошибок сверки. Можно переопределить в тестах без GUI.
+        /// </summary>
+        public static Action<Exception> ErrorHandler { get; set; } = ShowError;
+
         public static void TryApplyFromProjectFolder(
             IDeviceManager deviceManager,
             string projectFolder,
@@ -50,12 +55,18 @@ namespace EasyEPlanner
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    "Не удалось сверить устройства с main.io.lua:\n" + ex.Message,
-                    "EasyEPlanner",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                (ErrorHandler ?? ShowError)(ex);
             }
+        }
+
+        [ExcludeFromCodeCoverage]
+        private static void ShowError(Exception exception)
+        {
+            MessageBox.Show(
+                "Не удалось сверить устройства с main.io.lua:\n" + exception.Message,
+                "EasyEPlanner",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
         }
 
         [ExcludeFromCodeCoverage]

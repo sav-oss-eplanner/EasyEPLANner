@@ -136,7 +136,7 @@ namespace EasyEPlanner
         /// <param name="par">Параметры</param>
         private static void SaveIOFile(ParametersForSave par)
         {
-            string pathToFile = par.path + @"\" + mainIOFileName;
+            string pathToFile = Path.Combine(par.path, mainIOFileName);
 
             string versionForPlc = string
                 .Format(VersionPattern, mainIOFileVersion);
@@ -206,7 +206,7 @@ namespace EasyEPlanner
         /// <param name="par">Параметры</param>
         private static void SaveTechObjectsFile(ParametersForSave par)
         {
-            string pathToFile = par.path + @"\" + MainTechObjectsFileName;
+            string pathToFile = Path.Combine(par.path, MainTechObjectsFileName);
 
             string versionForPlc = string.Format(VersionPattern,
                     mainTechObjectsFileVersion);
@@ -231,7 +231,7 @@ namespace EasyEPlanner
         /// <param name="par">Параметры</param>
         private static void SaveRestrictionsFile(ParametersForSave par)
         {
-            string pathToFile = par.path + @"\" + MainRestrictionsFileName;
+            string pathToFile = Path.Combine(par.path, MainRestrictionsFileName);
 
             string versionForPlc = string.Format(VersionPattern,
                     mainRestrictionsFileVersion);
@@ -256,7 +256,7 @@ namespace EasyEPlanner
         /// <param name="par">Параметры</param>
         private static void SaveMainFile(ParametersForSave par)
         {
-            string fileName = par.path + @"\" + mainProgramFileName;
+            string fileName = Path.Combine(par.path, mainProgramFileName);
             if (!File.Exists(fileName) && mainProgramFilePatternIsLoaded)
             {
                 //Создаем пустое описание управляющей программы.
@@ -300,7 +300,7 @@ namespace EasyEPlanner
         /// <param name="par">Параметры</param>
         private static void SaveModbusFile(ParametersForSave par)
         {
-            string fileName = par.path + @"\" + mainModbusSRVFileName;
+            string fileName = Path.Combine(par.path, mainModbusSRVFileName);
             if (!File.Exists(fileName))
             {
                 //Создаем базовое описание сервера MODBUS.
@@ -319,7 +319,7 @@ namespace EasyEPlanner
         /// <param name="par">Параметры</param>
         private static void SaveProfibusFile(ParametersForSave par)
         {
-            string fileName = par.path + @"\" + mainProfibusFileName;
+            string fileName = Path.Combine(par.path, mainProfibusFileName);
             if (!File.Exists(fileName))
             {
                 //Создаем пустое описание конфигурации PROFIBUS.
@@ -342,7 +342,7 @@ namespace EasyEPlanner
         /// <param name="par">Параметры</param>
         private static void SavePrgFile(ParametersForSave par)
         {
-            string pathToFile = par.path + @"\" + mainPRGFileName;
+            string pathToFile = Path.Combine(par.path, mainPRGFileName);
 
             string versionForPlc = string
                 .Format(VersionPattern, mainPRGFileVersion);
@@ -364,7 +364,7 @@ namespace EasyEPlanner
         [ExcludeFromCodeCoverage]
         private static void SaveSharedFile(ParametersForSave par)
         {
-            string fileName = par.path + @"\" + sharedFileName;
+            string fileName = Path.Combine(par.path, sharedFileName);
             if (!File.Exists(fileName))
             {
                 string sharedContent = Properties.Resources.ResourceManager
@@ -472,7 +472,7 @@ namespace EasyEPlanner
         /// <param name="par">Параметры</param>
         private static void DeleteMainDevices(ParametersForSave par)
         {
-            var mainDevicesPath = par.path + @"\" + mainDevicesLua;
+            var mainDevicesPath = Path.Combine(par.path, mainDevicesLua);
             File.Delete(mainDevicesPath);
         }
 

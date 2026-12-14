@@ -537,7 +537,7 @@ namespace Editor
 
             StandaloneHost = true;
             wasShown = true;
-            EditIsShown = true;
+            SetEditIsShown();
             IsShown = true;
             cancelChanges = false;
 
@@ -559,6 +559,11 @@ namespace Editor
         /// <summary>
         /// Режим редактирования без EPLAN (standalone App).
         /// </summary>
+        private static void SetEditIsShown()
+        {
+            EditIsShown = true;
+        }
+
         private void EnableStandaloneEditing()
         {
             edit_toolStripButton.Checked = true;

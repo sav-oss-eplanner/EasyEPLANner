@@ -484,19 +484,40 @@ namespace EplanDevice
             nameof(EY),
         };
 
-        public IODevice AddDeviceAndEFunction(string devName, string description,
-            string subType, string paramStr, string rtParamStr, string propStr, int dLocation,
-            Eplan.EplApi.DataModel.Function oF, out string errStr, string articleName,
-            string iolConfProperties)
+        /// <summary>
+        /// Данные для создания устройства из EPLAN или main.io.lua.
+        /// </summary>
+        public sealed class DeviceAddRequest
         {
-            IODevice dev = AddDevice(devName, description, subType, paramStr,
-                rtParamStr, propStr, dLocation, out errStr, articleName,
-                iolConfProperties);
+            public string DeviceName { get; set; } = string.Empty;
 
-            if (dev is not null)
-                dev.Function = new EplanFunction(oF);
+            public string Description { get; set; } = string.Empty;
 
-            return dev;
+            public string SubType { get; set; } = string.Empty;
+
+            public string Parameters { get; set; } = string.Empty;
+
+            public string RuntimeParameters { get; set; } = string.Empty;
+
+            public string Properties { get; set; } = string.Empty;
+
+            public int Location { get; set; }
+
+            public string ArticleName { get; set; } = string.Empty;
+
+            public string IolConfProperties { get; set; } = string.Empty;
+        }
+
+        [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+        public IODevice AddDeviceAndEFunction(DeviceAddRequest request,
+            Eplan.EplApi.DataModel.Function function, out string errStr)
+        {
+            IODevice device = AddDevice(request, out errStr);
+
+            if (device is not null)
+                device.Function = new EplanFunction(function);
+
+            return device;
         }
 
         /// <summary>
@@ -508,30 +529,37 @@ namespace EplanDevice
             string subType, string props, string articleName,
             out string errStr)
         {
-            const int dLocation = 1;
-            return AddDevice(devName, description, subType, string.Empty,
-                string.Empty, props, dLocation, out errStr, articleName,
-                string.Empty);
+            return AddDevice(new DeviceAddRequest
+            {
+                DeviceName = devName,
+                Description = description,
+                SubType = subType,
+                Properties = props,
+                Location = 1,
+                ArticleName = articleName,
+            }, out errStr);
         }
 
         /// <summary>
-        /// Добавление канала ввода\вывода к устройству.
+        /// Создать устройство и обработать его параметры.
         /// </summary>
-        /// <param name="devName">Имя устройство.</param>
-        /// <param name="description">Описание устройства.</param>
-        /// <param name="subType">Подтип устройства.</param>
-        /// <param name="paramStr">Дополнительный строковый параметр - параметры.</param>
-        /// <param name="rtParamStr">Дополнительный строковый параметр - рабочие параметры.</param>
-        /// <param name="propStr">Дополнительный строковый параметр - свойства.</param>
+        /// <param name="request">Данные создаваемого устройства.</param>
         /// <param name="errStr">Описание ошибки при ее наличии.</param>
-        /// <param name="articleName">Изделие устройства</param>
-        /// <param name="iolConfProperties">Свойства IOL-Conf</param>
-        /// <param name="dLocation">Местоположение устройства</param>
-        private IODevice AddDevice(string devName, string description,
-            string subType, string paramStr, string rtParamStr, string propStr,
-            int dLocation, out string errStr, string articleName,
-            string iolConfProperties)
+        private IODevice AddDevice(DeviceAddRequest request, out string errStr)
         {
+            if (request is null)
+                throw new ArgumentNullException(nameof(request));
+
+            string devName = request.DeviceName;
+            string description = request.Description;
+            string subType = request.SubType;
+            string paramStr = request.Parameters;
+            string rtParamStr = request.RuntimeParameters;
+            string propStr = request.Properties;
+            int dLocation = request.Location;
+            string articleName = request.ArticleName;
+            string iolConfProperties = request.IolConfProperties;
+
             IODevice dev = null;
 
             string name;

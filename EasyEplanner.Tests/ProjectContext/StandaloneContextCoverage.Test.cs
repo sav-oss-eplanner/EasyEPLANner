@@ -224,6 +224,20 @@ namespace EasyEplannerTests.ProjectContext
         }
 
         [Test]
+        public void SaveTechObjectsFromContext_SavesCurrentProject()
+        {
+            ProjectContextHolder.Current = new FileProjectContext(tempFolder,
+                systemLua, assemblyDir);
+
+            ProjectManager.SaveTechObjectsFromContext();
+
+            Assert.IsTrue(File.Exists(Path.Combine(tempFolder,
+                ProjectDescriptionSaver.MainTechObjectsFileName)));
+            Assert.IsTrue(File.Exists(Path.Combine(tempFolder,
+                ProjectDescriptionSaver.MainRestrictionsFileName)));
+        }
+
+        [Test]
         public void TrySaveTechObjectsFromContext_ReportsErrorToLog_WhenSaveFails()
         {
             // silentMode: false и заглушка ILog вместо формы: ошибки

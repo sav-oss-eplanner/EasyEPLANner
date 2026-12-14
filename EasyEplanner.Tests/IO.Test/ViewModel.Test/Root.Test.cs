@@ -154,6 +154,62 @@ namespace IOTests
         }
 
         [Test]
+        public void Items_ExcludesEmptyFillersAndKeepsDisabledNodesSeparate()
+        {
+            var filler = Mock.Of<IIONode>(node =>
+                node.Type == IONode.TYPES.T_EMPTY &&
+                node.Name == string.Empty &&
+                node.IOModules == new List<IIOModule>() &&
+                node.ExtensionModules == new List<IIONode>());
+            var firstDisabled = Mock.Of<IIONode>(node =>
+                node.N == 1 &&
+                node.Name == "disabled-1" &&
+                node.Type == IONode.TYPES.T_EMPTY &&
+                node.IOModules == new List<IIOModule>() &&
+                node.ExtensionModules == new List<IIONode>());
+            var secondDisabled = Mock.Of<IIONode>(node =>
+                node.N == 2 &&
+                node.Name == "disabled-2" &&
+                node.Type == IONode.TYPES.T_EMPTY &&
+                node.IOModules == new List<IIOModule>() &&
+                node.ExtensionModules == new List<IIONode>());
+            var context = CreateContext(filler, firstDisabled, secondDisabled);
+
+            var root = new Root(context);
+
+            CollectionAssert.AreEqual(
+                new[] { "1. Заглушка", "2. Заглушка" },
+                root.Items.Select(item => item.Name).ToArray());
+        }
+
+        [Test]
+        public void Items_GroupsNodesInSameCabinetAndNormalizesMissingDescription()
+        {
+            var first = Mock.Of<IIONode>(node =>
+                node.N == 1 &&
+                node.Name == "A1" &&
+                node.Type == IONode.TYPES.T_ETHERNET &&
+                node.Location == "+CAB1" &&
+                node.LocationDescription == null &&
+                node.IOModules == new List<IIOModule>() &&
+                node.ExtensionModules == new List<IIONode>());
+            var second = Mock.Of<IIONode>(node =>
+                node.N == 2 &&
+                node.Name == "A2" &&
+                node.Type == IONode.TYPES.T_ETHERNET &&
+                node.Location == "+CAB1" &&
+                node.LocationDescription == null &&
+                node.IOModules == new List<IIOModule>() &&
+                node.ExtensionModules == new List<IIONode>());
+
+            var root = new Root(CreateContext(first, second));
+            var location = root.Items.OfType<Location>().Single();
+
+            Assert.AreEqual(2, location.Items.Count());
+            Assert.AreEqual(string.Empty, location.Description);
+        }
+
+        [Test]
         public void Items_NodesWithLocation_GroupsByCabinet()
         {
             var nodeA1 = Mock.Of<IIONode>(n =>
@@ -192,10 +248,10 @@ namespace IOTests
             });
         }
 
-        private static IIOViewModel CreateContext(IIONode ioNode)
+        private static IIOViewModel CreateContext(params IIONode[] ioNodes)
         {
             var ioManager = Mock.Of<IIOManager>(manager =>
-                manager.IONodes == new List<IIONode> { ioNode } &&
+                manager.IONodes == new List<IIONode>(ioNodes) &&
                 manager.DeletedModules == new List<IIOModule>());
 
             return Mock.Of<IIOViewModel>(viewModel =>
