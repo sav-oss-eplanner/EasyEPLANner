@@ -34,10 +34,15 @@ namespace EplanDevice
                     SetIOLinkSizes(ArticleName);
                     break;
 
+                case nameof(DeviceSubType.DEV_CONV_AI1):
+                    AI.Add(new IOChannel("AI", -1, -1, -1, ""));
+                    SetIOLinkSizes(ArticleName);
+                    break;
+
                 default:
                     return $"" +
                         $"\"{Name}\" -  неверный тип " +
-                        $"({nameof(DeviceSubType.DEV_CONV_AO2)}).\n";
+                        $"({nameof(DeviceSubType.DEV_CONV_AO2)}, {nameof(DeviceSubType.DEV_CONV_AI1)}).\n";
             }
             return string.Empty;
         }
@@ -48,6 +53,7 @@ namespace EplanDevice
                 DeviceType.EY => dst switch
                 {
                     DeviceSubType.DEV_CONV_AO2 => nameof(DeviceSubType.DEV_CONV_AO2),
+                    DeviceSubType.DEV_CONV_AI1 => nameof(DeviceSubType.DEV_CONV_AI1),
                     _ => string.Empty,
                 },
                 _ => string.Empty,
@@ -65,6 +71,13 @@ namespace EplanDevice
                         { Tag.ST, 1 },
                         { Tag.V, 1 },
                         { Tag.CH, 2 }
+                    },
+                    DeviceSubType.DEV_CONV_AI1
+                    => new()
+                    {
+                        { Tag.ST, 1 },
+                        { Tag.V, 1 },
+                        { Tag.CH, 1 }
                     },
                     _ => null,
                 },

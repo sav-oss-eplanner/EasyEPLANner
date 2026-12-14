@@ -119,6 +119,7 @@ namespace EplanDevice
         //AI
         AI = 15001, ///< Аналоговый вход с привязкой к модулям ввода-вывода.
         AI_VIRT, ///< Виртуальный аналоговый вход (без привязки к модулям).
+        AI_EY, ///< Аналоговый вход, подключенный к EY.
 
         //AO
         AO = 16001, ///< Аналоговый выход с привязкой к модулям ввода-вывода.
@@ -173,6 +174,7 @@ namespace EplanDevice
 
         // EY
         DEV_CONV_AO2 = DeviceType.EY * DSTExt.TypeMultiplier + 1, ///< Конвертер IO-Link -> AO (2 канала).
+        DEV_CONV_AI1, ///< Конвертер AI -> IO-Link (1 канал).
 
         //Y
         Y =  DeviceType.Y * DSTExt.TypeMultiplier + 1, ///< Обычный пневмоостров Festo.
