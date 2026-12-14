@@ -9,6 +9,9 @@ using EasyEPlanner;
 using EasyEPlanner.Binding.View;
 using EasyEPlanner.Devices.View;
 using EasyEPlanner.ModbusExchange.View;
+using EasyEPlanner.mpk.Saver;
+using EasyEPlanner.mpk.View;
+using EasyEPlanner.mpk.ViewModel;
 using EplanDevice;
 using InterprojectExchange;
 using IO;
@@ -90,9 +93,19 @@ namespace EasyEPlanner.App
             toolsMenu.DropDownItems.Add("Обмен сигналами между проектами", null,
                 (_, __) => ShowInterprojectExchange());
 
+            var exportMenu = new ToolStripMenuItem("Экспорт");
+            exportMenu.DropDownItems.Add("Экспорт XML для EasyServer", null,
+                (_, __) => ExportEasyServerXml());
+            exportMenu.DropDownItems.Add("Экспорт компонентов *.mpkx", null,
+                (_, __) => ExportComponents());
+            exportMenu.DropDownItems.Add(
+                "Экспорт технологических устройств в Excel", null,
+                (_, __) => ExportTechDevicesToExcel());
+
             menuStrip.Items.Add(fileMenu);
             menuStrip.Items.Add(viewMenu);
             menuStrip.Items.Add(toolsMenu);
+            menuStrip.Items.Add(exportMenu);
 
             dockPanel = new DockPanel
             {
@@ -331,6 +344,9 @@ namespace EasyEPlanner.App
             }
 
             folder = projectFolder;
+            if (!ConfirmProjectSwitch(folder))
+                return;
+
             Cursor = Cursors.WaitCursor;
             statusLabel.Text = "Загрузка проекта...";
             statusStrip.Refresh();
@@ -441,6 +457,33 @@ namespace EasyEPlanner.App
             {
                 BindingViewControl.Instance.RebuildTree();
             }
+        }
+
+        private bool ConfirmProjectSwitch(string nextProjectFolder)
+        {
+            var currentContext = ProjectContextHolder.Current;
+            if (currentContext == null)
+                return true;
+
+            string currentFolder = Path.GetFullPath(
+                currentContext.ProjectFolderPath).TrimEnd(
+                    Path.DirectorySeparatorChar,
+                    Path.AltDirectorySeparatorChar);
+            string nextFolder = Path.GetFullPath(nextProjectFolder).TrimEnd(
+                Path.DirectorySeparatorChar,
+                Path.AltDirectorySeparatorChar);
+            if (string.Equals(currentFolder, nextFolder,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            DialogResult saveChoice = MessageBox.Show(this,
+                $"Сохранить текущий проект «{currentContext.ProjectName}» " +
+                "перед открытием другого?", "Открытие другого проекта",
+                MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            return saveChoice == DialogResult.No ||
+                (saveChoice == DialogResult.Yes && SaveProject());
         }
 
         private void CloseProject()
@@ -591,6 +634,86 @@ namespace EasyEPlanner.App
             using (var view = new ModbusExchangeView())
             {
                 view.ShowDialog(this);
+            }
+        }
+
+        private void ExportEasyServerXml()
+        {
+            var context = ProjectContextHolder.Current;
+            if (context == null)
+            {
+                EnsureProjectLoaded();
+                return;
+            }
+
+            try
+            {
+                using (var dialog = new XMLReporterDialog())
+                {
+                    dialog.SetProjectName(context.ProjectName);
+                    dialog.SetDefaultPath(Path.Combine(
+                        context.ProjectFolderPath, "chbase"));
+                    dialog.ShowDialog(this);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Экспорт XML для EasyServer",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void ExportComponents()
+        {
+            var context = ProjectContextHolder.Current;
+            if (context == null)
+            {
+                EnsureProjectLoaded();
+                return;
+            }
+
+            try
+            {
+                var saverContext = new MpkSaverContext(context.ProjectName)
+                {
+                    MpkDirectory = Path.Combine(context.ProjectFolderPath, "MPK")
+                };
+                using (var dialog = new MpkSaverForm(saverContext))
+                {
+                    if (dialog.ShowDialog(this) == DialogResult.OK)
+                        MpkxSaver.Invoke(dialog.Context);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Экспорт компонентов",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void ExportTechDevicesToExcel()
+        {
+            var context = ProjectContextHolder.Current;
+            if (context == null)
+            {
+                EnsureProjectLoaded();
+                return;
+            }
+
+            try
+            {
+                string documentDirectory = Path.Combine(
+                    context.ProjectFolderPath, "DOC");
+                Directory.CreateDirectory(documentDirectory);
+                ProjectManager.GetInstance().SaveAsExcelDescription(
+                    Path.Combine(documentDirectory,
+                        context.ProjectName + ".xlsx"));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message,
+                    "Экспорт технологических устройств в Excel",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 

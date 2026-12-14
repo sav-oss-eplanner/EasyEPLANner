@@ -253,9 +253,12 @@ namespace EasyEPlanner
                     return "";
 
                 PInvoke.IniFile iniFile = new PInvoke.IniFile(path);
-                string firstPath = iniFile
+                string configuredPaths = iniFile
                     .ReadString("path", "folder_path", "")
+                    .Trim().Trim('"');
+                string firstPath = configuredPaths
                     .Split(';')
+                    .Select(p => p.Trim().Trim('"'))
                     .FirstOrDefault(p => !string.IsNullOrEmpty(p) &&
                         Directory.Exists(p));
 
