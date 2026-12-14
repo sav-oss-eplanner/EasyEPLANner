@@ -477,6 +477,14 @@ namespace EasyEPlanner
         public static bool TrySaveTechObjectsFromContext(
             bool silentMode = true)
         {
+            return TrySaveTechObjectsFromContext(silentMode,
+                out _, showErrorDialog: true);
+        }
+
+        public static bool TrySaveTechObjectsFromContext(bool silentMode,
+            out string errorMessage, bool showErrorDialog)
+        {
+            errorMessage = null;
             var context = ProjectContextHolder.Current;
             if (context == null ||
                 string.IsNullOrEmpty(context.ProjectFolderPath))
@@ -503,12 +511,13 @@ namespace EasyEPlanner
             catch (Exception ex)
             {
                 hasError = true;
+                errorMessage = ex.Message;
                 if (showLog)
                 {
                     Logs.AddMessage("Ошибка сохранения - " + ex);
                     Logs.ShowLastLine();
                 }
-                else
+                else if (showErrorDialog)
                 {
                     ShowSaveError(ex.Message);
                 }

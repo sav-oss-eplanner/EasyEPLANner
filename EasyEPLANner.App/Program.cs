@@ -112,7 +112,32 @@ namespace EasyEPlanner.App
 
             BootstrapManagers();
             Shown += (_, __) => RestoreLastSession();
-            FormClosing += (_, __) => SaveWindowState();
+            FormClosing += (_, e) =>
+            {
+                // Standalone has no EPLAN close event, so persist the current
+                // in-memory project before the application exits.
+                if (ProjectContextHolder.Current != null &&
+                    !ProjectManager.TrySaveTechObjectsFromContext(
+                        silentMode: true, out string saveError,
+                        showErrorDialog: false))
+                {
+                    string message = "Не удалось сохранить проект.";
+                    if (!string.IsNullOrWhiteSpace(saveError))
+                        message += $"\n\n{saveError}";
+                    message += "\n\nЗакрыть приложение без сохранения?";
+
+                    DialogResult choice = MessageBox.Show(this, message,
+                        "Ошибка сохранения", MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning);
+                    if (choice != DialogResult.Yes)
+                    {
+                        e.Cancel = true;
+                        return;
+                    }
+                }
+
+                SaveWindowState();
+            };
         }
 
         private static void BootstrapManagers()
