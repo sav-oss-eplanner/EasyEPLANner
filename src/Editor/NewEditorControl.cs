@@ -1688,13 +1688,15 @@ namespace Editor
             IsCellEditing = false;
             bool isModified = false;
             editorTView.LabelEdit = false;
-            var item = editorTView.SelectedObject as ITreeViewItem;
+            var item = e.RowObject as ITreeViewItem;
 
             ////При нажатии Esc отменяются все изменения.
-            if (cancelChanges || item == null)
+            if (cancelChanges || e.Cancel || item == null || e.Column == null)
             {
                 e.Cancel = true;
                 cancelChanges = false;
+                if (e.Control != null)
+                    editorTView.Controls.Remove(e.Control);
                 editorTView.Unfreeze();
                 return;
             }
@@ -1703,29 +1705,45 @@ namespace Editor
             if (e.Column.Index == 1 &&
                 (item.ContainsBaseObject || item.IsBoolParameter))
             {
-                e.NewValue = comboBoxCellEditor.Text;
-                editorTView.Controls.Remove(comboBoxCellEditor);
+                var comboEditor = e.Control as ComboBox ?? comboBoxCellEditor;
+                if (comboEditor == null)
+                {
+                    e.Cancel = true;
+                    cancelChanges = false;
+                    editorTView.Unfreeze();
+                    return;
+                }
+
+                string newValue = comboEditor.Text ?? string.Empty;
+                e.NewValue = newValue;
+                editorTView.Controls.Remove(comboEditor);
                 // true (IsExtraBool) - флаг работы с "экстра" полями
-                isModified = item.SetNewValue(e.NewValue.ToString(),
-                    true);
+                isModified = item.SetNewValue(newValue, true);
             }
             else
             {
-                editorTView.Controls.Remove(textBoxCellEditor);
-                isModified = item.SetNewValue(e.NewValue.ToString(), e.Column.Index);
+                var textEditor = e.Control as TextBox ?? textBoxCellEditor;
+                string newValue = e.NewValue?.ToString() ??
+                    textEditor?.Text ?? string.Empty;
+                if (e.Control != null)
+                    editorTView.Controls.Remove(e.Control);
+                else if (textEditor != null)
+                    editorTView.Controls.Remove(textEditor);
+                isModified = item.SetNewValue(newValue, e.Column.Index);
             }
 
             if (isModified)
             {
                 RefreshTree();
                 //Обновляем также и узел родителя при его наличии.
-                if (item.NeedRebuildParent)
+                if (item.NeedRebuildParent && item.Parent?.Items != null)
                 {
                     DisableNeededObjects(item.Parent.Items);
                 }
             }
 
             e.Cancel = true;
+            cancelChanges = false;
             editorTView.Unfreeze();
         }
 
