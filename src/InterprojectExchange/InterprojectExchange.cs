@@ -751,7 +751,7 @@ namespace InterprojectExchange
     /// </summary>
     public enum EditMode
     {
-        SourceReciever, // Источник >> Приемник
-        RecieverSource  // Приемник >> Источник
+        SourceReciever, // Server (slave) >> Client (master)
+        RecieverSource  // Client (master) >> Server (slave)
     }
 }

@@ -33,7 +33,7 @@ namespace InterprojectExchange
             currProjItems = new List<ListViewItem>();
             advProjItems = new List<ListViewItem>();
 
-            // Установлен первый элемент в списке "Источник >> Приемник"
+            // Установлен первый элемент в списке "Server >> Client"
             modeComboBox.SelectedValueChanged -= 
                 modeComboBox_SelectedValueChanged;
             modeComboBox.SelectedIndex = 0;

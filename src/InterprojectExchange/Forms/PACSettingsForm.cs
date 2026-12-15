@@ -88,7 +88,7 @@ namespace InterprojectExchange
             else
             {
                 MessageBox.Show("Проверьте номера станций главного объекта " +
-                    "в режиме \"Источник\", дублирование номеров.",
+                    "в режиме \"Server (slave)\", дублирование номеров.",
                     "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
