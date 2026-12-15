@@ -390,8 +390,7 @@ namespace EasyEPlanner.App
 
                 if (activateTechEditor)
                     ShowTechEditor();
-                else if (techEditorDoc != null && !techEditorDoc.IsDisposed &&
-                    techEditorDoc.Visible)
+                else if (techEditorDoc != null && !techEditorDoc.IsDisposed)
                     projectManager.StartEditInHost(techEditorDoc.HostPanel);
 
                 projectManager.RefreshEditor();
@@ -436,19 +435,17 @@ namespace EasyEPlanner.App
 
         private void RefreshOpenSidePanels()
         {
-            if (devicesDoc != null && !devicesDoc.IsDisposed &&
-                devicesDoc.Visible)
+            if (devicesDoc != null && !devicesDoc.IsDisposed)
             {
                 DevicesViewControl.StartInHost(devicesDoc.HostPanel);
             }
 
-            if (plcDoc != null && !plcDoc.IsDisposed && plcDoc.Visible)
+            if (plcDoc != null && !plcDoc.IsDisposed)
             {
                 IOViewControl.StartInHost(plcDoc.HostPanel);
             }
 
-            if (bindingDoc != null && !bindingDoc.IsDisposed &&
-                bindingDoc.Visible)
+            if (bindingDoc != null && !bindingDoc.IsDisposed)
             {
                 BindingViewControl.StartInHost(bindingDoc.HostPanel);
             }
