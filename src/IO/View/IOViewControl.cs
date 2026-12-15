@@ -1299,6 +1299,9 @@ namespace IO.View
 
         private void InitDataStructPLC()
         {
+            if (DataContext == null)
+                return;
+
             StructPLC.BeginUpdate();
 
             StructPLC.Roots = DataContext.Roots;
@@ -1312,7 +1315,7 @@ namespace IO.View
             RestoreExpanded(DataContext.Roots);
 
             StructPLC.SelectedIndex = 0;
-            StructPLC.SelectedItem.EnsureVisible();
+            StructPLC.SelectedItem?.EnsureVisible();
 
             StructPLC.EndUpdate();
 
@@ -1481,7 +1484,7 @@ namespace IO.View
             foundSearchItems.Clear();
             searchPaths.Clear();
 
-            if (!string.IsNullOrEmpty(searchText))
+            if (!string.IsNullOrEmpty(searchText) && DataContext != null)
             {
                 foreach (var root in DataContext.Roots)
                     BuildSearchIndex(root, parentMatches: false, new List<IExpandable>());
@@ -1838,6 +1841,9 @@ namespace IO.View
 
         public void RebuildTree()
         {
+            if (DataContext?.IOManager == null)
+                return;
+
             DataContext.RebuildTree();
             InitDataStructPLC();
         }

@@ -24,6 +24,7 @@ namespace EasyEPlanner
             this.IONameRegex = new Regex(IO.IOManager.IONamePattern,
                 RegexOptions.None, RegexDefaults.Timeout);
             this.functionsForSearching = new List<Function>();
+            this.skippedNodeIndexes = new HashSet<int>();
             this.projectHelper = projectHelper;
             this.deviceHelper = deviceHelper;
         }
@@ -88,6 +89,7 @@ namespace EasyEPlanner
             functionsForSearching.Sort(CompareFunctions);
 
             IOManager.Clear();
+            skippedNodeIndexes.Clear();
             isContainsNodes = false;
             isContainsA1 = CheckA1();
         }
@@ -130,6 +132,7 @@ namespace EasyEPlanner
                 bool needToSkip = NeedSkipNode(function);
                 if (needToSkip)
                 {
+                    LogSkippedNodeBySupplementaryField(function);
                     continue;
                 }
 
@@ -344,6 +347,12 @@ namespace EasyEPlanner
             {
                 if (NeedSkipModule(function))
                 {
+                    LogSkippedModuleBySupplementaryField(function);
+                    continue;
+                }
+
+                if (IsModuleOfSkippedNode(function))
+                {
                     continue;
                 }
 
@@ -399,7 +408,7 @@ namespace EasyEPlanner
             string type = GetModuleTypeFromFunction(function);
             IO.IIONode node = IOManager[shortNodeNumber];
 
-            if (node is null)
+            if (node is null || node.Type is IO.IONode.TYPES.T_EMPTY)
             {
                 LogMissingNode(function.VisibleName, type, shortNodeNumber + 1);
                 return;
@@ -588,9 +597,121 @@ namespace EasyEPlanner
         }
 
         /// <summary>
+        /// Признак пропуска функции: заполнено доп. поле [1].
+        /// </summary>
+        /// <param name="function">Функция для проверки.</param>
+        /// <returns></returns>
+        private static bool IsSupplementaryFieldFilled(Function function)
+        {
+            return !function.Properties.FUNC_SUPPLEMENTARYFIELD[1].IsEmpty;
+        }
+
+        /// <summary>
+        /// Сообщить о пропуске узла из-за заполненного доп. поля [1]
+        /// и запомнить такой узел, чтобы не читать его модули.
+        /// </summary>
+        /// <param name="function">Функция узла.</param>
+        [ExcludeFromCodeCoverage]
+        private void LogSkippedNodeBySupplementaryField(Function function)
+        {
+            if (!IsSupplementaryFieldFilled(function))
+            {
+                return;
+            }
+
+            var match = IONameRegex.Match(function.VisibleName);
+            if (!match.Success)
+            {
+                return;
+            }
+
+            bool isExtension = IsExtensionNode(match);
+            int nodeNumber = Convert.ToInt32(match.Groups["n"].Value);
+            if (!isExtension && nodeNumber % 100 != 0 && nodeNumber != numberA1)
+            {
+                return;
+            }
+
+            string elementKind = isExtension
+                ? "Модуль расширения"
+                : "Узел";
+            Logs.AddMessage($"{elementKind} \"{function.VisibleName}\" " +
+                $"пропущен при считывании: заполнено доп. поле [1] " +
+                $"(признак пропуска функции).");
+
+            if (isExtension)
+            {
+                return;
+            }
+
+            int nodeIndex = nodeNumber / 100 + (isContainsA1 ? 1 : 0) - 1;
+            skippedNodeIndexes.Add(nodeIndex);
+            Logs.AddMessage($"Модули узла \"{function.VisibleName}\" " +
+                $"считываться не будут.");
+        }
+
+        /// <summary>
+        /// Сообщить о пропуске модуля из-за заполненного доп. поля [1].
+        /// </summary>
+        /// <param name="function">Функция модуля.</param>
+        [ExcludeFromCodeCoverage]
+        private void LogSkippedModuleBySupplementaryField(Function function)
+        {
+            if (!IsSupplementaryFieldFilled(function))
+            {
+                return;
+            }
+
+            var match = IONameRegex.Match(function.VisibleName);
+            if (!match.Success || IsExtensionNode(match))
+            {
+                return;
+            }
+
+            int moduleNumber = Convert.ToInt32(match.Groups["n"].Value);
+            if (moduleNumber % 100 == 0 || moduleNumber == numberA1)
+            {
+                return;
+            }
+
+            Logs.AddMessage($"Модуль \"{function.VisibleName}\" " +
+                $"пропущен при считывании: заполнено доп. поле [1] " +
+                $"(признак пропуска функции).");
+        }
+
+        /// <summary>
+        /// Относится ли модуль к узлу, пропущенному из-за доп. поля [1].
+        /// </summary>
+        /// <param name="function">Функция модуля.</param>
+        /// <returns></returns>
+        [ExcludeFromCodeCoverage]
+        private bool IsModuleOfSkippedNode(Function function)
+        {
+            if (skippedNodeIndexes.Count == 0)
+            {
+                return false;
+            }
+
+            var match = IONameRegex.Match(function.VisibleName);
+            if (!match.Success || IsExtensionNode(match))
+            {
+                return false;
+            }
+
+            int moduleNumber = Convert.ToInt32(match.Groups["n"].Value);
+            if (moduleNumber % 100 == 0 || moduleNumber == numberA1)
+            {
+                return false;
+            }
+
+            int shortNodeNumber = moduleNumber / 100 - (isContainsA1 ? 0 : 1);
+            return skippedNodeIndexes.Contains(shortNodeNumber);
+        }
+
+        /// <summary>
         /// Нужно ли пропустить функцию.
         /// </summary>
-        /// <param name="function">Функция для проверки</param>
+        /// <param name="function">Функция для проверки.</param>
         /// <returns></returns>
         [ExcludeFromCodeCoverage]
         private bool NeedSkipFunction(Function function)
@@ -598,7 +719,7 @@ namespace EasyEPlanner
             var skip = false;
             var match = IONameRegex.Match(function.VisibleName);
             if (!match.Success ||
-                !function.Properties.FUNC_SUPPLEMENTARYFIELD[1].IsEmpty)
+                IsSupplementaryFieldFilled(function))
             {
                 skip = true;
                 return skip;
@@ -645,6 +766,11 @@ namespace EasyEPlanner
         /// Функции для поиска узлов и модулей ввода-вывода.
         /// </summary>
         List<Function> functionsForSearching;
+
+        /// <summary>
+        /// Индексы узлов, пропущенных из-за заполненного доп. поля [1].
+        /// </summary>
+        readonly HashSet<int> skippedNodeIndexes;
 
         /// <summary>
         /// Обрабатывающий Regex.
