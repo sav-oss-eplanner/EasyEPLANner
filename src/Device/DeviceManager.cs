@@ -313,7 +313,12 @@ namespace EplanDevice
                 return devices[resDevN];
             }
 
-            return devStub;
+            // The name heuristic can infer the wrong type for PID-like names
+            // such as CIPV1. Prefer an exact loaded device name before making
+            // a missing-device stub from that heuristic.
+            return devices.FirstOrDefault(device => string.Equals(
+                device.Name, name, StringComparison.OrdinalIgnoreCase))
+                ?? devStub;
         }
 
         public IDevice GetDeviceByIndex(int index)
@@ -388,6 +393,16 @@ namespace EplanDevice
             out string eplanName, out string objectName, out int objectNumber,
             out string deviceType, out int deviceNumber)
         {
+            return CheckDeviceName(fullDevName, out devName, out eplanName,
+                out objectName, out objectNumber, out deviceType,
+                out deviceNumber, null);
+        }
+
+        private bool CheckDeviceName(string fullDevName, out string devName,
+            out string eplanName, out string objectName, out int objectNumber,
+            out string deviceType, out int deviceNumber,
+            DeviceType? explicitDeviceType)
+        {
             bool res = false;
 
             eplanName = string.Empty;
@@ -402,8 +417,11 @@ namespace EplanDevice
             if (match.Success)
             {
                 string devType = match.Groups["type"].Value;
-                bool isPID = IsPIDControl(devType);
-                if (isPID)
+                if (explicitDeviceType is DeviceType typeOverride)
+                {
+                    devType = typeOverride.ToString();
+                }
+                else if (IsPIDControl(devType))
                 {
                     devType = DeviceType.C.ToString();
                 }
@@ -491,6 +509,8 @@ namespace EplanDevice
         {
             public string DeviceName { get; set; } = string.Empty;
 
+            public DeviceType? DeviceTypeOverride { get; set; }
+
             public string Description { get; set; } = string.Empty;
 
             public string SubType { get; set; } = string.Empty;
@@ -529,6 +549,14 @@ namespace EplanDevice
             string subType, string props, string articleName,
             out string errStr)
         {
+            return AddDeviceFromLua(devName, description, subType, props,
+                articleName, null, out errStr);
+        }
+
+        public IODevice AddDeviceFromLua(string devName, string description,
+            string subType, string props, string articleName,
+            DeviceType? deviceTypeOverride, out string errStr)
+        {
             return AddDevice(new DeviceAddRequest
             {
                 DeviceName = devName,
@@ -537,6 +565,7 @@ namespace EplanDevice
                 Properties = props,
                 Location = 1,
                 ArticleName = articleName,
+                DeviceTypeOverride = deviceTypeOverride,
             }, out errStr);
         }
 
@@ -547,6 +576,7 @@ namespace EplanDevice
         /// <param name="errStr">Описание ошибки при ее наличии.</param>
         private IODevice AddDevice(DeviceAddRequest request, out string errStr)
         {
+            errStr = string.Empty;
             if (request is null)
                 throw new ArgumentNullException(nameof(request));
 
@@ -569,12 +599,23 @@ namespace EplanDevice
             string deviceType;
             int deviceNumber;
 
-            CheckDeviceName(devName, out name, out eplanName, out objectName,
-                out objectNumber, out deviceType, out deviceNumber);
-            bool isPID = IsPIDControl(deviceType);
-            if (isPID)
+            bool isValidName;
+            if (request.DeviceTypeOverride is DeviceType explicitDeviceType)
             {
-                deviceType = DeviceType.C.ToString();
+                // Lua device names can resemble PID names even when dtype
+                // identifies a valve (for example, CIPV1). In main.io.lua,
+                // dtype is authoritative for the concrete device class.
+                isValidName = CheckDeviceName(devName, out name,
+                    out eplanName, out objectName, out objectNumber,
+                    out deviceType, out deviceNumber, explicitDeviceType);
+                if (!isValidName)
+                    return null;
+            }
+            else
+            {
+                isValidName = CheckDeviceName(devName, out name,
+                    out eplanName, out objectName, out objectNumber,
+                    out deviceType, out deviceNumber);
             }
 
             // Если изделия нет или пустое, то оставляем пустое

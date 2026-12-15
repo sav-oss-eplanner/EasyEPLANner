@@ -275,7 +275,7 @@ devices =
     {
         name = 'TANK1V1',
         descr = 'Valve from lua',
-        dtype = 1,
+        dtype = 0,
         subtype = 1,
         par = { 150 --[[P_ON_TIME]], },
     },
@@ -1035,6 +1035,54 @@ devices =
         }
 
         [Test]
+        public void LoadFromLua_UsesDtypeToResolveSubtypeForPidLikeValveName()
+        {
+            const string lua = @"
+devices =
+{
+    {
+        name = 'CIPV1',
+        descr = 'IO-Link valve',
+        dtype = 0,
+        subtype = 13,
+        article = '',
+    },
+    {
+        name = 'CIPM1',
+        descr = 'PID controller',
+        dtype = 20,
+        subtype = 1,
+        article = '',
+        par = { P_k = 2000, P_Ti = 15 },
+    },
+}
+";
+
+            var snapshots = LuaMainIoLoader.ParseDeviceSnapshots(lua);
+            LuaMainIoLoader.LoadFromLua(lua);
+
+            var valve = DeviceManager.GetInstance().GetDevice("CIPV1");
+            var controller = DeviceManager.GetInstance().GetDevice("CIPM1");
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual("V_IOLINK_VTUG_DO1_FB_OFF",
+                    snapshots.Single(x => x.Name == "CIPV1").SubType);
+                Assert.AreEqual("C_PID",
+                    snapshots.Single(x => x.Name == "CIPM1").SubType);
+                Assert.AreEqual(DeviceType.V, valve.DeviceType);
+                Assert.AreEqual(DeviceSubType.V_IOLINK_VTUG_DO1_FB_OFF,
+                    valve.DeviceSubType);
+                Assert.AreEqual(DeviceType.C, controller.DeviceType);
+                Assert.AreEqual(DeviceSubType.C_PID,
+                    controller.DeviceSubType);
+                Assert.AreEqual(2000d, controller.Parameters
+                    [IODevice.Parameter.P_k]);
+                Assert.AreEqual(15d, controller.Parameters
+                    [IODevice.Parameter.P_Ti]);
+            });
+        }
+
+        [Test]
         public void ParseDeviceSnapshots_ReturnsEmptyForNoDevices()
         {
             Assert.AreEqual(0, LuaMainIoLoader.ParseDeviceSnapshots(null).Count);
@@ -1053,7 +1101,7 @@ devices =
 {
     'TANK1V1',
     { name = '' },
-    { name = 'TANK1V2', descr = 'Valve', subtype = 1 },
+    { name = 'TANK1V2', descr = 'Valve', dtype = 0, subtype = 1 },
 }
 ";
 
@@ -1071,8 +1119,8 @@ devices =
             const string lua = @"
 devices =
 {
-    { name = 'TANK1V1', subtype = 'V_DO1' },
-    { name = 'TANK1V2', subtype = 999 },
+    { name = 'TANK1V1', dtype = 0, subtype = 'V_DO1' },
+    { name = 'TANK1V2', dtype = 0, subtype = 999 },
     { name = 'X1', subtype = 1 },
 }
 ";
@@ -1095,6 +1143,7 @@ devices =
     {
         name = 'TANK1HLA1',
         descr = 'HLA VIRT',
+        dtype = 21,
         subtype = 2,
         prop = { SIGNALS_SEQUENCE = { 'G', 'R' } },
     },
@@ -1116,6 +1165,7 @@ devices =
     {
         name = 'TANK1C1',
         descr = 'PID',
+        dtype = 20,
         subtype = 1,
         par = { 1, 2, P_k = 3, ['4'] = 6, BAD = 'x' },
     },

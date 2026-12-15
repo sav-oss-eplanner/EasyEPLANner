@@ -95,7 +95,9 @@ namespace EasyEPlanner
                 {
                     Name = name,
                     Description = Convert.ToString(deviceTable["descr"] ?? ""),
-                    SubType = ResolveSubtypeName(name, deviceTable["subtype"]),
+                    SubType = ResolveSubtypeName(name,
+                        ParseDeviceType(deviceTable["dtype"]),
+                        deviceTable["subtype"]),
                 };
 
                 FillSnapshotParameters(snapshot, deviceTable["par"] as LuaTable);
@@ -414,14 +416,16 @@ namespace EasyEPlanner
                 string descr = Convert.ToString(deviceTable["descr"] ?? "");
                 string article = Convert.ToString(
                     deviceTable["article"] ?? "");
-                string subtype = ResolveSubtypeName(name,
+                DeviceType? deviceType = ParseDeviceType(
+                    deviceTable["dtype"]);
+                string subtype = ResolveSubtypeName(name, deviceType,
                     deviceTable["subtype"]);
 
                 string props = BuildPropertiesString(
                     deviceTable["prop"] as LuaTable);
 
                 var added = DeviceManager.GetInstance().AddDeviceFromLua(
-                    name, descr, subtype, props, article, out _);
+                    name, descr, subtype, props, article, deviceType, out _);
 
                 if (added is not IODevice ioDevice)
                     continue;
@@ -778,8 +782,37 @@ namespace EasyEPlanner
         /// только в комментарии Lua и после DoString недоступно.
         /// Восстанавливаем имя по типу из имени устройства и индексу.
         /// </summary>
+        private static DeviceType? ParseDeviceType(object deviceTypeValue)
+        {
+            if (deviceTypeValue == null)
+                return null;
+
+            double numericValue;
+            try
+            {
+                numericValue = Convert.ToDouble(deviceTypeValue);
+            }
+            catch
+            {
+                return null;
+            }
+
+            if (double.IsNaN(numericValue) || double.IsInfinity(numericValue) ||
+                numericValue != Math.Truncate(numericValue) ||
+                numericValue < int.MinValue || numericValue > int.MaxValue)
+            {
+                return null;
+            }
+
+            int deviceTypeIndex = (int)numericValue;
+            if (!Enum.IsDefined(typeof(DeviceType), deviceTypeIndex))
+                return null;
+
+            return (DeviceType)deviceTypeIndex;
+        }
+
         private static string ResolveSubtypeName(string deviceName,
-            object subtypeValue)
+            DeviceType? parsedDeviceType, object subtypeValue)
         {
             string subtype = Convert.ToString(subtypeValue ?? "");
             if (string.IsNullOrEmpty(subtype))
@@ -788,10 +821,22 @@ namespace EasyEPlanner
             if (!int.TryParse(subtype, out int subtypeIndex))
                 return subtype;
 
-            DeviceManager.GetInstance().CheckDeviceName(deviceName,
-                out _, out _, out _, out _, out string typeStr, out _);
-            if (!Enum.TryParse(typeStr, out DeviceType deviceType) ||
-                deviceType == DeviceType.NONE)
+            DeviceType deviceType;
+            if (parsedDeviceType is DeviceType explicitDeviceType)
+            {
+                deviceType = explicitDeviceType;
+            }
+            else
+            {
+                // Older main.io.lua files may omit dtype; keep the legacy
+                // name-based resolution for those files only.
+                DeviceManager.GetInstance().CheckDeviceName(deviceName,
+                    out _, out _, out _, out _, out string typeStr, out _);
+                if (!Enum.TryParse(typeStr, out deviceType))
+                    return string.Empty;
+            }
+
+            if (deviceType == DeviceType.NONE)
                 return string.Empty;
 
             DeviceSubType? match = deviceType.SubTypes()

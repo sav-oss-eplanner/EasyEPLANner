@@ -297,7 +297,7 @@ devices =
     {
         name = 'TANK2AI1',
         descr = 'from lua',
-        dtype = 10,
+        dtype = 15,
         subtype = 1,
         par = { P_MIN_V = 4 },
     },
@@ -333,7 +333,7 @@ devices =
     {
         name = 'TANK2AI1',
         descr = 'from lua',
-        dtype = 10,
+        dtype = 15,
         subtype = 1,
     },
 }
