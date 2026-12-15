@@ -632,6 +632,13 @@ namespace EasyEPlanner.Binding.View
                 return;
             }
 
+            UpdateGoToFasAvailabilityInEplan();
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(
+            System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void UpdateGoToFasAvailabilityInEplan()
+        {
             goToFasMenuItem.Enabled = TryGetSelectedEplanFunction(out _);
         }
 

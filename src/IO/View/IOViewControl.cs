@@ -628,22 +628,27 @@ namespace IO.View
 
         private void StructPLCContextMenu_Opening(object sender, CancelEventArgs e)
         {
+            bool isStandalone =
+                EasyEPlanner.ProjectManager.GetInstance().IsStandalone;
             var selectedModules = GetSelectedModules().ToList();
 
-            shiftModulesToolStripMenuItem.Enabled =
-                selectedModules.Count == 1 &&
-                selectedModules[0].IOModule.Function?.IsValid == true;
-            goToFasToolStripMenuItem.Enabled =
-                !EasyEPlanner.ProjectManager.GetInstance().IsStandalone &&
-                TryGetSelectedEplanFunction(out _);
+            if (isStandalone)
+            {
+                // Don't touch EPLAN-backed Function properties in standalone.
+                shiftModulesToolStripMenuItem.Enabled = false;
+                goToFasToolStripMenuItem.Enabled = false;
+                restoreDeletedModulesToolStripMenuItem.Enabled = false;
+            }
+            else
+            {
+                UpdateEplanContextMenuItems(selectedModules);
+            }
+
             reserveErrorClampsToolStripMenuItem.Enabled =
                 BindingErrorClampCollector.Collect(GetSelectedViewObjects())
                     .Any();
-            restoreDeletedModulesToolStripMenuItem.Enabled =
-                GetRestorableDeletedModules(GetSelectedDeletedIOModules())
-                    .Any();
             deleteUndefinedModuleToolStripMenuItem.Enabled =
-                selectedModules.Any();
+                !isStandalone && selectedModules.Any();
         }
 
         private void GoToFas_Click(object sender, EventArgs e)
@@ -829,6 +834,20 @@ namespace IO.View
         {
             return GetSelectedDeletedModules()
                 .Select(module => module.IOModule);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(
+            System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void UpdateEplanContextMenuItems(
+            IReadOnlyList<IModule> selectedModules)
+        {
+            shiftModulesToolStripMenuItem.Enabled = selectedModules.Count == 1 &&
+                selectedModules[0].IOModule.Function?.IsValid == true;
+            goToFasToolStripMenuItem.Enabled =
+                TryGetSelectedEplanFunction(out _);
+            restoreDeletedModulesToolStripMenuItem.Enabled =
+                GetRestorableDeletedModules(GetSelectedDeletedIOModules())
+                    .Any();
         }
 
         [System.Runtime.CompilerServices.MethodImpl(
