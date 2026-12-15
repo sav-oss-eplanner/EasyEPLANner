@@ -32,8 +32,20 @@ namespace TechObject
             List<int> newNumbers = strategy.GetValidTechObjNums(newValue, thisObjNum);
 
             newValue = string.Join(" ", newNumbers);
-            string sortedValue = MoveNewValuesInTheEndOfString(newValue,
-                oldValue);
+            string sortedValue;
+            if (strategy.UseInitialization)
+            {
+                // У привязанных агрегатов сохраняется порядок привязки.
+                sortedValue = MoveNewValuesInTheEndOfString(newValue,
+                    oldValue);
+            }
+            else
+            {
+                // Объекты в группах (группа танков и др.) хранятся по
+                // возрастанию номера, независимо от порядка выбора.
+                sortedValue = string.Join(" ",
+                    newNumbers.OrderBy(number => number));
+            }
             base.SetNewValue(sortedValue);
 
             if (strategy.UseInitialization)
