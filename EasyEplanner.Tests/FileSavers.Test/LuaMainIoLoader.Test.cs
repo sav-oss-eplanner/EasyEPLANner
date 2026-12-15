@@ -689,6 +689,67 @@ devices =
         }
 
         [Test]
+        public void LoadFromLua_BindsAnalogOutputToAnalogModuleWhenOffsetsOverlap()
+        {
+            const string lua = @"
+nodes =
+{
+    {
+        name = 'A100', ntype = 200, n = 1, IP = '10.0.0.1',
+        modules = { { 2688048 }, { 2688527 } },
+    },
+}
+devices =
+{
+    {
+        name = 'BOIL1VC1', descr = 'Valve', dtype = 1, subtype = 1,
+        article = '',
+        AO = { { node = 0, offset = 1, physical_port = 10,
+                 logical_port = 1, module_offset = 0 } },
+    },
+    {
+        name = 'C1VC1', descr = 'Valve', dtype = 1, subtype = 1,
+        article = '',
+        AO = { { node = 0, offset = 2, physical_port = 11,
+                 logical_port = 2, module_offset = 0 } },
+    },
+    {
+        name = 'POU2VC1', descr = 'Valve', dtype = 1, subtype = 1,
+        article = '',
+        AO = { { node = 0, offset = 3, physical_port = 12,
+                 logical_port = 3, module_offset = 0 } },
+    },
+}
+";
+
+            LuaMainIoLoader.LoadFromLua(lua);
+
+            var modules = IOManager.GetInstance().IONodes[0].IOModules;
+            Assert.AreEqual(IOModuleInfo.ADDRESS_SPACE_TYPE.DO,
+                modules[0].Info.AddressSpaceType);
+            Assert.AreEqual(IOModuleInfo.ADDRESS_SPACE_TYPE.AO,
+                modules[1].Info.AddressSpaceType);
+            CollectionAssert.Contains(modules[1].Info.ChannelClamps, 10);
+
+            foreach (var (deviceName, expectedOffset) in new[]
+            {
+                ("BOIL1VC1", 1),
+                ("C1VC1", 2),
+                ("POU2VC1", 3),
+            })
+            {
+                var channel = DeviceManager.GetInstance().GetDevice(deviceName)
+                    .Channels.Single(c => c.Name == "AO");
+
+                Assert.IsFalse(channel.IsEmpty(), deviceName);
+                Assert.AreEqual(2, channel.Module, deviceName);
+                StringAssert.Contains(
+                    $"offset        = {expectedOffset},",
+                    channel.SaveAsLuaTable(string.Empty));
+            }
+        }
+
+        [Test]
         public void LoadFromLua_FallsBackToSingleRealModuleWhenOffsetMismatched()
         {
             const string lua = @"

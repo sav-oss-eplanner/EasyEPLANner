@@ -689,7 +689,7 @@ namespace EasyEPlanner
                 // В main.io.lua номер модуля не сохраняется — только
                 // module_offset; logical_port — это клемма, не слот модуля.
                 int moduleSlot = FindModuleSlot(nodes[node], moduleOffset,
-                    addressSpace);
+                    addressSpace, physicalPort);
                 if (moduleSlot < 1)
                     continue;
 
@@ -709,43 +709,102 @@ namespace EasyEPlanner
         /// Найти слот модуля (1-based) по сохранённому module_offset.
         /// </summary>
         private static int FindModuleSlot(IIONode node, int moduleOffset,
-            IOModuleInfo.ADDRESS_SPACE_TYPE addressSpace)
+            IOModuleInfo.ADDRESS_SPACE_TYPE addressSpace, int physicalPort)
         {
             if (node?.IOModules == null)
                 return -1;
 
-            for (int i = 0; i < node.IOModules.Count; i++)
+            var candidates = node.IOModules
+                .Select((module, index) => (module, index))
+                .Where(x => x.module?.Info != null &&
+                    x.module.Info.Name != IOModuleInfo.Stub.Name &&
+                    SupportsAddressSpace(x.module.Info, addressSpace))
+                .ToList();
+
+            // module_offset должен сравниваться со смещением именно того
+            // адресного пространства, куда сохранен канал. Сравнение сразу
+            // с InOffset и OutOffset создаёт ложные совпадения на соседних
+            // модулях (например DI offset=0 совпадает с OutOffset следующего).
+            var exactMatches = candidates
+                .Where(x => GetModuleOffset(x.module, addressSpace) ==
+                    moduleOffset)
+                .ToList();
+            if (exactMatches.Count == 1)
+                return exactMatches[0].index + 1;
+
+            if (exactMatches.Count > 1)
             {
-                var module = node.IOModules[i];
-                if (module?.Info == null ||
-                    module.Info.Name == IOModuleInfo.Stub.Name)
-                {
-                    continue;
-                }
-
-                bool match = addressSpace switch
-                {
-                    IOModuleInfo.ADDRESS_SPACE_TYPE.DI or
-                    IOModuleInfo.ADDRESS_SPACE_TYPE.AI =>
-                        module.InOffset == moduleOffset,
-                    IOModuleInfo.ADDRESS_SPACE_TYPE.DO or
-                    IOModuleInfo.ADDRESS_SPACE_TYPE.AO =>
-                        module.OutOffset == moduleOffset,
-                    _ => module.InOffset == moduleOffset ||
-                        module.OutOffset == moduleOffset,
-                };
-
-                if (match)
-                    return i + 1;
+                var clampMatches = exactMatches
+                    .Where(x => x.module.Info.ChannelClamps?.Contains(
+                        physicalPort) == true)
+                    .ToList();
+                return clampMatches.Count == 1
+                    ? clampMatches[0].index + 1
+                    : -1;
             }
 
-            // Fallback: единственный непустой модуль на узле.
-            var realModules = node.IOModules
-                .Select((m, idx) => (m, idx))
-                .Where(x => x.m?.Info != null &&
-                    x.m.Info.Name != IOModuleInfo.Stub.Name)
+            // EPLAN записывает в module_offset InOffset даже для выходов.
+            // Если InOffset совпал и физическая клемма однозначна среди
+            // модулей этого типа, восстановим исходный модуль.
+            var inputOffsetMatches = candidates
+                .Where(x => x.module.InOffset == moduleOffset &&
+                    x.module.Info.ChannelClamps?.Contains(physicalPort) == true)
                 .ToList();
-            return realModules.Count == 1 ? realModules[0].idx + 1 : -1;
+            if (inputOffsetMatches.Count == 1)
+                return inputOffsetMatches[0].index + 1;
+
+            // Совместимость со старыми файлами: при единственном реальном
+            // модуле сохраняем прежнее восстановление даже при неверном offset.
+            var realModules = node.IOModules
+                .Select((module, index) => (module, index))
+                .Where(x => x.module?.Info != null &&
+                    x.module.Info.Name != IOModuleInfo.Stub.Name)
+                .ToList();
+            return realModules.Count == 1 && candidates.Count == 1
+                ? candidates[0].index + 1
+                : -1;
+        }
+
+        private static bool SupportsAddressSpace(IIOModuleInfo moduleInfo,
+            IOModuleInfo.ADDRESS_SPACE_TYPE addressSpace)
+        {
+            return addressSpace switch
+            {
+                IOModuleInfo.ADDRESS_SPACE_TYPE.DI =>
+                    moduleInfo.AddressSpaceType is
+                        IOModuleInfo.ADDRESS_SPACE_TYPE.DI or
+                        IOModuleInfo.ADDRESS_SPACE_TYPE.DODI or
+                        IOModuleInfo.ADDRESS_SPACE_TYPE.AOAIDODI,
+                IOModuleInfo.ADDRESS_SPACE_TYPE.DO =>
+                    moduleInfo.AddressSpaceType is
+                        IOModuleInfo.ADDRESS_SPACE_TYPE.DO or
+                        IOModuleInfo.ADDRESS_SPACE_TYPE.DODI or
+                        IOModuleInfo.ADDRESS_SPACE_TYPE.AOAIDODI,
+                IOModuleInfo.ADDRESS_SPACE_TYPE.AI =>
+                    moduleInfo.AddressSpaceType is
+                        IOModuleInfo.ADDRESS_SPACE_TYPE.AI or
+                        IOModuleInfo.ADDRESS_SPACE_TYPE.AOAI or
+                        IOModuleInfo.ADDRESS_SPACE_TYPE.AOAIDODI,
+                IOModuleInfo.ADDRESS_SPACE_TYPE.AO =>
+                    moduleInfo.AddressSpaceType is
+                        IOModuleInfo.ADDRESS_SPACE_TYPE.AO or
+                        IOModuleInfo.ADDRESS_SPACE_TYPE.AOAI or
+                        IOModuleInfo.ADDRESS_SPACE_TYPE.AOAIDODI,
+                _ => true,
+            };
+        }
+
+        private static int GetModuleOffset(IIOModule module,
+            IOModuleInfo.ADDRESS_SPACE_TYPE addressSpace)
+        {
+            return addressSpace switch
+            {
+                IOModuleInfo.ADDRESS_SPACE_TYPE.DI or
+                IOModuleInfo.ADDRESS_SPACE_TYPE.AI => module.InOffset,
+                IOModuleInfo.ADDRESS_SPACE_TYPE.DO or
+                IOModuleInfo.ADDRESS_SPACE_TYPE.AO => module.OutOffset,
+                _ => module.InOffset,
+            };
         }
 
         private static string BuildPropertiesString(LuaTable propTable)
