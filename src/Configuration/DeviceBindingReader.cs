@@ -478,6 +478,16 @@ namespace EasyEPlanner
             var devices = descriptionMatches.Cast<Match>().Select(match => deviceManager.GetDevice(match.Groups["name"].Value));
             foreach (var device in devices)
             {
+                string missingDeviceError = CheckBindedDeviceExists(
+                    deviceManager, device,
+                    $"{module.Function.VisibleName}:{clamp:00}");
+                if (missingDeviceError != string.Empty)
+                {
+                    Logs.AddMessage(missingDeviceError);
+                    devIndex++;
+                    continue;
+                }
+
                 var clampComment = GetClampComment(actions?.ElementAtOrDefault(devIndex) ?? string.Empty);
 
                 string error;
@@ -535,6 +545,26 @@ namespace EasyEPlanner
             }
         }
 
+
+        /// <summary>
+        /// Проверка наличия в проекте устройства, привязанного к клемме.
+        /// </summary>
+        /// <param name="deviceManager">Менеджер устройств</param>
+        /// <param name="device">Привязанное устройство</param>
+        /// <param name="clampName">Клемма модуля (прим., -A605:10)</param>
+        /// <returns>Сообщение об ошибке или пустая строка</returns>
+        public static string CheckBindedDeviceExists(
+            IDeviceManager deviceManager, IODevice device, string clampName)
+        {
+            if (deviceManager.GetDeviceIndex(device) >= 0)
+            {
+                return string.Empty;
+            }
+
+            return $"\"{clampName}\" : привязано устройство " +
+                $"\"{device.EplanName}\", которого нет в проекте " +
+                "(не найдена главная функция устройства).\n";
+        }
 
         /// <summary>
         /// Проверка и установка доп.смещения привязки клапанов для IO-Link мастера
