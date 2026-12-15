@@ -1,6 +1,7 @@
 using EasyEPlanner;
 using IO.ViewModel;
 using StaticHelper;
+using System.Runtime.CompilerServices;
 
 namespace IO
 {
@@ -14,6 +15,26 @@ namespace IO
         /// </summary>
         /// <returns>Текст изменился и привязка обновлена.</returns>
         public static bool TryApply(IClamp clamp, string newText)
+        {
+            // В standalone нет ни функций EPLAN, ни загружаемых сборок EPLAN
+            // API, поэтому править функциональный текст нечего.
+            if (ProjectManager.GetInstance().IsStandalone)
+                return false;
+
+            return TryApplyToEplanClamp(clamp, newText);
+        }
+
+        /// <summary>
+        /// Применение текста клемме ФСА.
+        /// </summary>
+        /// <remarks>
+        /// Отдельный не встраиваемый метод: обращение к EPLAN-обёртке
+        /// (EplanFunction) загружает сборки EPLAN API, которых в standalone
+        /// нет, поэтому код не должен попадать в JIT-компиляцию TryApply.
+        /// </remarks>
+        /// <returns>Текст изменился и привязка обновлена.</returns>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool TryApplyToEplanClamp(IClamp clamp, string newText)
         {
             if (clamp.ClampFunction is not EplanFunction eplanClamp ||
                 eplanClamp.Function is null ||
