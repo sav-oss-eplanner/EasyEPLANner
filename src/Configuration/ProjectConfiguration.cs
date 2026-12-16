@@ -17,6 +17,25 @@ namespace EasyEPlanner
         List<(long, long)> RangesIP { get; set; }
 
         /// <summary>
+        /// Начальный интервал IP-адресов проекта.
+        /// </summary>
+        long StartingIPInterval { get; set; }
+
+        /// <summary>
+        /// Конечный интервал IP-адресов проекта.
+        /// </summary>
+        long EndingIPInterval { get; set; }
+
+        /// <summary>
+        /// Проверка принадлежности ip адреса к диапазону адресов проекта.
+        /// </summary>
+        /// <param name="ip">ip</param>
+        /// <returns>
+        ///  true if belong to range or range not set.
+        /// </returns>
+        bool BelongToRangesIP(long ip);
+
+        /// <summary>
         /// Сбросить интервал IP-адресов проекта.
         /// </summary>
         void ResetIPAddressesInterval();

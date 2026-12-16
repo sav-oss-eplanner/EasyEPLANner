@@ -32,8 +32,8 @@ namespace EasyEPlanner
         {
             errors = "";
             errors += CheckProjectIPAddresses();
-            errors += deviceManager.Check();
-            errors += IOManager.Check();
+            errors += deviceManager.Check(projectConfiguration);
+            errors += IOManager.Check(projectConfiguration);
             errors += techObjectManager.Check();
             errors += projectHealthChecker.Check();
         }
@@ -44,6 +44,13 @@ namespace EasyEPlanner
         /// <returns>Ошибки</returns>
         public string CheckProjectIPAddresses()
         {
+            // В standalone у проекта нет свойств EPLAN, поэтому диапазоны
+            // IP-адресов неизвестны и проверка по ним невозможна.
+            if (projectHelper == null)
+            {
+                return string.Empty;
+            }
+
             string errors = "";
             string rangesIP_str;
             List<(long, long)> RangesIP = null;

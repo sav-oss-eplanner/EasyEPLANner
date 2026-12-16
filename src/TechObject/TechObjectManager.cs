@@ -22,6 +22,17 @@ namespace TechObject
     /// </summary>
     public class TechObjectManager : TreeViewItem, ITechObjectManager
     {
+        /// <summary>
+        /// Идёт чтение описания объектов из Lua.
+        /// </summary>
+        /// <remarks>
+        /// Объекты создаются и настраиваются по одному, поэтому во время
+        /// загрузки ещё нет всех операций и привязанных агрегатов, и проверки
+        /// параметров дают ложные ошибки. Поэтому такие ошибки не пишутся
+        /// в лог до окончания загрузки.
+        /// </remarks>
+        public static bool IsLoadingDescriptions { get; private set; }
+
         private TechObjectManager()
         {
             InitLua();
@@ -335,6 +346,22 @@ namespace TechObject
         }
 
         #region Загрузка описания из LUA
+        /// <summary>
+        /// Началось чтение описания объектов и ограничений из Lua.
+        /// </summary>
+        public void BeginDescriptionsLoading()
+        {
+            IsLoadingDescriptions = true;
+        }
+
+        /// <summary>
+        /// Завершено чтение описания объектов и ограничений из Lua.
+        /// </summary>
+        public void EndDescriptionsLoading()
+        {
+            IsLoadingDescriptions = false;
+        }
+
         /// <summary>
         /// Загрузка описания проекта из строки
         /// </summary>

@@ -61,6 +61,9 @@ namespace EasyEplannerTests.ProjectContext
                 BindingFlags.NonPublic | BindingFlags.Instance)
                 .SetValue(ProjectManager.GetInstance(),
                     TechObjectManager.GetInstance());
+            typeof(ProjectManager).GetField("isStandalone",
+                BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(ProjectManager.GetInstance(), false);
             EncodingDetector.MainFilesEncoding =
                 System.Text.Encoding.UTF8;
         }
@@ -189,6 +192,37 @@ namespace EasyEplannerTests.ProjectContext
             ProjectContextHolder.Current = null;
 
             Assert.IsFalse(ProjectManager.TrySaveTechObjectsFromContext());
+        }
+
+        [Test]
+        public void TrySaveTechObjectsFromContext_NotSilentInStandalone_LogsProjectCheckErrors()
+        {
+            ProjectManager.GetInstance().InitStandalone(
+                new FileProjectContext(tempFolder, systemLua, assemblyDir));
+            var context = new FileProjectContext(tempFolder, systemLua,
+                assemblyDir);
+            ProjectContextHolder.Current = context;
+
+            var messages = new List<string>();
+            var log = new Mock<ILog>();
+            log.Setup(l => l.AddMessage(It.IsAny<string>()))
+                .Callback<string>(messages.Add);
+            Logs.Init(log.Object);
+
+            // Устройство без изделия и с незаполненными параметрами.
+            DeviceManager.GetInstance().AddDeviceFromLua("M1M1", "",
+                "M_ATV", "", "", out _);
+
+            bool saved = ProjectManager.TrySaveTechObjectsFromContext(
+                silentMode: false);
+
+            Assert.Multiple(() =>
+            {
+                Assert.IsTrue(saved);
+                Assert.IsTrue(messages.Any(m =>
+                    m.Contains("не задано изделие")),
+                    "Лог должен содержать ошибки проверки проекта");
+            });
         }
 
         [Test]

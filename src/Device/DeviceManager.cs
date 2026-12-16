@@ -130,16 +130,29 @@ namespace EplanDevice
         /// </summary>
         public string Check()
         {
+            return Check(null);
+        }
+
+        /// <summary>
+        /// Проверка устройств на каналы без привязки
+        /// </summary>
+        /// <param name="configuration">Конфигурация проекта для
+        /// проверки IP-адресов устройств. null — общая конфигурация.</param>
+        public string Check(IProjectConfiguration configuration)
+        {
             var res = string.Empty;
+
+            var projectConfiguration = configuration ??
+                ProjectConfiguration.GetInstance();
 
             foreach (var dev in devices)
             {
                 res += dev.Check();
             }
 
-            if (ProjectConfiguration.GetInstance().RangesIP != null)
+            if (projectConfiguration.RangesIP != null)
             {
-                res += CheckDevicesIP();
+                res += CheckDevicesIP(projectConfiguration);
             }
 
             res += CheckControllerIOProperties();
@@ -153,7 +166,7 @@ namespace EplanDevice
         /// <param name="startingIP">Начало интервала адресов</param>
         /// <param name="endingIP">Конец интервала адресов</param>
         /// <returns>Ошибки</returns>
-        private string CheckDevicesIP()
+        private string CheckDevicesIP(IProjectConfiguration projectConfiguration)
         {
             var errors = new List<string>();
             string ipProperty = IODevice.Property.IP;
@@ -184,7 +197,7 @@ namespace EplanDevice
                 }
 
                 long devIP = StaticHelper.IPConverter.ConvertIPStrToLong(IPstr);
-                if (!ProjectConfiguration.GetInstance().BelongToRangesIP(devIP))
+                if (!projectConfiguration.BelongToRangesIP(devIP))
                 {
                     string error = $"IP-адрес устройства {device.EplanName} " +
                     $"вышел за диапазон.\n";

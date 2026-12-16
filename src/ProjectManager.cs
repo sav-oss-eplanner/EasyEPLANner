@@ -136,15 +136,23 @@ namespace EasyEPlanner
                         out string mainObjectsErrors, projectName, 
                         $"\\{ProjectDescriptionSaver.MainTechObjectsFileName}");
                     thrownExceptions += mainObjectsErrors;
-                    techObjectManager.LoadDescription(luaStr, projectName);
-                    techObjectManager.GenericTechObjects.ForEach(obj => obj.Update());
+                    techObjectManager.BeginDescriptionsLoading();
+                    try
+                    {
+                        techObjectManager.LoadDescription(luaStr, projectName);
+                        techObjectManager.GenericTechObjects.ForEach(obj => obj.Update());
 
-                    luaStr = string.Empty;
-                    res += LoadDescriptionFromFile(out luaStr,
-                        out string restrictionsErrors, projectName,
-                        $"\\{ProjectDescriptionSaver.MainRestrictionsFileName}");
-                    thrownExceptions += restrictionsErrors;
-                    techObjectManager.LoadRestrictions(luaStr);
+                        luaStr = string.Empty;
+                        res += LoadDescriptionFromFile(out luaStr,
+                            out string restrictionsErrors, projectName,
+                            $"\\{ProjectDescriptionSaver.MainRestrictionsFileName}");
+                        thrownExceptions += restrictionsErrors;
+                        techObjectManager.LoadRestrictions(luaStr);
+                    }
+                    finally
+                    {
+                        techObjectManager.EndDescriptionsLoading();
+                    }
                     oProgress.EndPart();
                 }
                 else
@@ -397,9 +405,36 @@ namespace EasyEPlanner
             deviceManager = DeviceManager.GetInstance();
             // ProjectConfiguration / EProjectManager не инициализируем —
             // они требуют рантайм EPLAN.
+            standaloneConfiguration = new StandaloneProjectConfiguration();
             LoadBaseTechObjectsFromFiles();
         }
 
+        /// <summary>
+        /// Проверка конфигурации проекта в standalone App.
+        /// </summary>
+        /// <remarks>
+        /// Выполняются те же проверки, что и в EPLAN: устройства, узлы и
+        /// модули ввода-вывода, технологические объекты, тестирование LUA.
+        /// Сообщения пишутся в лог.
+        /// Диапазоны IP-адресов проекта в EPLAN хранятся в свойствах проекта,
+        /// которых в standalone нет, поэтому проверки IP по диапазону
+        /// пропускаются.
+        /// </remarks>
+        /// <returns>Найденные ошибки.</returns>
+        public string CheckStandaloneProjectConfiguration()
+        {
+            var checker = new ConfigurationChecker(projectHelper: null,
+                new ProjectHealthChecker(), standaloneConfiguration);
+            checker.Check();
+
+            string errors = checker.Errors;
+            if (!string.IsNullOrEmpty(errors))
+            {
+                Logs.AddMessage(errors);
+            }
+
+            return errors;
+        }
         /// <summary>
         /// Режим standalone App (без рантайма EPLAN).
         /// </summary>
@@ -446,14 +481,22 @@ namespace EasyEPlanner
                 out string objectsErrors, projectName,
                 $"\\{ProjectDescriptionSaver.MainTechObjectsFileName}");
             thrown += objectsErrors;
-            techObjectManager.LoadDescription(objectsLua, projectName);
-            techObjectManager.GenericTechObjects.ForEach(obj => obj.Update());
+            techObjectManager.BeginDescriptionsLoading();
+            try
+            {
+                techObjectManager.LoadDescription(objectsLua, projectName);
+                techObjectManager.GenericTechObjects.ForEach(obj => obj.Update());
 
-            res += LoadDescriptionFromFile(out string restrictionsLua,
-                out string restrictionsErrors, projectName,
-                $"\\{ProjectDescriptionSaver.MainRestrictionsFileName}");
-            thrown += restrictionsErrors;
-            techObjectManager.LoadRestrictions(restrictionsLua);
+                res += LoadDescriptionFromFile(out string restrictionsLua,
+                    out string restrictionsErrors, projectName,
+                    $"\\{ProjectDescriptionSaver.MainRestrictionsFileName}");
+                thrown += restrictionsErrors;
+                techObjectManager.LoadRestrictions(restrictionsLua);
+            }
+            finally
+            {
+                techObjectManager.EndDescriptionsLoading();
+            }
 
             errStr = thrown;
             return res;
@@ -500,12 +543,23 @@ namespace EasyEPlanner
             {
                 Logs.Show();
                 Logs.DisableButtons();
+                // Проверка проекта пишет сообщения в лог, поэтому оставляем
+                // только результаты текущего сохранения.
+                Logs.Clear();
                 Logs.SetProgress(0);
             }
 
             bool hasError = false;
             try
             {
+                if (showLog && ProjectManager.GetInstance().IsStandalone)
+                {
+                    // Как в EPLAN: перед записью описания проверяем
+                    // устройства, узлы ввода-вывода и объекты проекта.
+                    ProjectManager.GetInstance()
+                        .CheckStandaloneProjectConfiguration();
+                }
+
                 ProjectDescriptionSaver.SaveTechObjectsAndRestrictions(
                     context.ProjectName, context.ProjectFolderPath, silentMode);
                 ProjectDescriptionSaver.SaveMainIoFile(
@@ -1243,6 +1297,11 @@ namespace EasyEPlanner
         /// Конфигурация проекта.
         /// </summary>
         private ProjectConfiguration projectConfiguration;
+
+        /// <summary>
+        /// Конфигурация проекта в standalone App (без EPLAN).
+        /// </summary>
+        private StandaloneProjectConfiguration standaloneConfiguration;
 
         /// <summary>
         /// Экземпляр класса ProjectManager

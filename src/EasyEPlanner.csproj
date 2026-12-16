@@ -524,6 +524,7 @@
     <Compile Include="PInvokeUtil.cs" />
     <Compile Include="FileSavers\PrgLuaSaver.cs" />
     <Compile Include="Configuration\ProjectConfiguration.cs" />
+    <Compile Include="Configuration\StandaloneProjectConfiguration.cs" />
     <Compile Include="FileSavers\ProjectDescriptionSaver.cs" />
     <Compile Include="FileSavers\LuaMainIoLoader.cs" />
     <Compile Include="FileSavers\DeviceLuaSnapshot.cs" />

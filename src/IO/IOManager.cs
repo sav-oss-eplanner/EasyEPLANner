@@ -342,6 +342,19 @@ namespace IO
         /// </summary>
         public string Check()
         {
+            return Check(null);
+        }
+
+        /// <summary>
+        /// Проверка корректного заполнения узлами.
+        /// </summary>
+        /// <param name="configuration">Конфигурация проекта для проверки
+        /// IP-адресов узлов. null — общая конфигурация.</param>
+        public string Check(IProjectConfiguration configuration)
+        {
+            var projectConfiguration = configuration ??
+                ProjectConfiguration.GetInstance();
+
             var str = "";
 
             foreach (var node in iONodes)
@@ -361,10 +374,8 @@ namespace IO
 
             str += CheckDisabledNtypes();
 
-            long startingIP = ProjectConfiguration
-                .GetInstance().StartingIPInterval;
-            long endingIP = ProjectConfiguration.GetInstance()
-                .EndingIPInterval;
+            long startingIP = projectConfiguration.StartingIPInterval;
+            long endingIP = projectConfiguration.EndingIPInterval;
             if (startingIP != 0 && endingIP != 0)
             {
                 str += CheckIONodesIPRange(startingIP, endingIP);
