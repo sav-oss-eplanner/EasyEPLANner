@@ -1144,6 +1144,28 @@ devices =
         }
 
         [Test]
+        public void ParseDeviceSnapshots_UsesToleranceForNearIntegerDeviceType()
+        {
+            const string lua = @"
+devices =
+{
+    { name = 'CIPV1', dtype = 0.0000000005, subtype = 1 },
+    { name = 'CIPV2', dtype = 0.5, subtype = 1 },
+}
+";
+
+            var snapshots = LuaMainIoLoader.ParseDeviceSnapshots(lua);
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual("V_DO1",
+                    snapshots.Single(x => x.Name == "CIPV1").SubType);
+                Assert.AreEqual("C_PID",
+                    snapshots.Single(x => x.Name == "CIPV2").SubType);
+            });
+        }
+
+        [Test]
         public void ParseDeviceSnapshots_ReturnsEmptyForNoDevices()
         {
             Assert.AreEqual(0, LuaMainIoLoader.ParseDeviceSnapshots(null).Count);

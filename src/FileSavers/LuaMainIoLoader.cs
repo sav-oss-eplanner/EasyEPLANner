@@ -856,14 +856,16 @@ namespace EasyEPlanner
                 return null;
             }
 
+            double roundedValue = Math.Round(numericValue);
+            const double integerTolerance = 1e-9;
             if (double.IsNaN(numericValue) || double.IsInfinity(numericValue) ||
-                numericValue != Math.Truncate(numericValue) ||
-                numericValue < int.MinValue || numericValue > int.MaxValue)
+                Math.Abs(numericValue - roundedValue) > integerTolerance ||
+                roundedValue < int.MinValue || roundedValue > int.MaxValue)
             {
                 return null;
             }
 
-            int deviceTypeIndex = (int)numericValue;
+            int deviceTypeIndex = (int)roundedValue;
             if (!Enum.IsDefined(typeof(DeviceType), deviceTypeIndex))
                 return null;
 
