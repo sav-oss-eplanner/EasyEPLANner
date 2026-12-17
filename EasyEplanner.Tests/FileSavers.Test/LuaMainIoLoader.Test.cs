@@ -689,6 +689,45 @@ devices =
         }
 
         [Test]
+        public void LoadFromLua_UsesChannelOffsetToResolveStandaloneMotorAoModule()
+        {
+            const string lua = @"
+nodes =
+{
+    {
+        name = 'A100', ntype = 200, n = 1, IP = '10.0.0.1',
+        modules = { { 1088123 }, { 1088123 }, { 1088123 } },
+    },
+}
+devices =
+{
+    {
+        name = 'CIPM1', descr = 'Motor', dtype = 2, subtype = 2,
+        article = '',
+        AO = { { node = 0, offset = 11, physical_port = 6,
+                 logical_port = 4, module_offset = 0 } },
+    },
+}
+";
+
+            LuaMainIoLoader.LoadFromLua(lua);
+
+            var device = DeviceManager.GetInstance().GetDevice("CIPM1");
+            var channel = device.Channels.Single(c => c.Name == "AO");
+            var module = IOManager.GetInstance().IONodes[0].IOModules[2];
+            var binding = module.GetClampBinding(6)?.ToList();
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual(DeviceSubType.M_FREQ, device.DeviceSubType);
+                Assert.IsFalse(channel.IsEmpty());
+                Assert.AreEqual(3, channel.Module);
+                Assert.AreEqual(6, channel.PhysicalClamp);
+                Assert.AreEqual("CIPM1", binding.Single().Item1.Name);
+            });
+        }
+
+        [Test]
         public void LoadFromLua_BindsAnalogOutputToAnalogModuleWhenOffsetsOverlap()
         {
             const string lua = @"

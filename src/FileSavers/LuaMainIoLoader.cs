@@ -676,6 +676,7 @@ namespace EasyEPlanner
                 channelOrdinal++;
 
                 int node = ToInt(ch["node"], -1);
+                int channelOffset = ToInt(ch["offset"], -1);
                 int physicalPort = ToInt(ch["physical_port"], -1);
                 int logicalPort = ToInt(ch["logical_port"], -1);
                 int moduleOffset = ToInt(ch["module_offset"], 0);
@@ -689,7 +690,7 @@ namespace EasyEPlanner
                 // В main.io.lua номер модуля не сохраняется — только
                 // module_offset; logical_port — это клемма, не слот модуля.
                 int moduleSlot = FindModuleSlot(nodes[node], moduleOffset,
-                    addressSpace, physicalPort);
+                    addressSpace, physicalPort, channelOffset);
                 if (moduleSlot < 1)
                     continue;
 
@@ -706,10 +707,11 @@ namespace EasyEPlanner
         }
 
         /// <summary>
-        /// Найти слот модуля (1-based) по сохранённому module_offset.
+        /// Найти слот модуля (1-based) по адресу канала и module_offset.
         /// </summary>
         private static int FindModuleSlot(IIONode node, int moduleOffset,
-            IOModuleInfo.ADDRESS_SPACE_TYPE addressSpace, int physicalPort)
+            IOModuleInfo.ADDRESS_SPACE_TYPE addressSpace, int physicalPort,
+            int channelOffset)
         {
             if (node?.IOModules == null)
                 return -1;
@@ -729,6 +731,37 @@ namespace EasyEPlanner
                 .Where(x => GetModuleOffset(x.module, addressSpace) ==
                     moduleOffset)
                 .ToList();
+
+            // EPLAN записывает в module_offset InOffset даже для выходов.
+            // Сохраняем этот fallback и используем его вместе с абсолютным
+            // offset, когда одинаковые клеммы на модулях неоднозначны.
+            var inputOffsetMatches = candidates
+                .Where(x => x.module.InOffset == moduleOffset &&
+                    x.module.Info.ChannelClamps?.Contains(physicalPort) == true)
+                .ToList();
+
+            // offset содержит абсолютный адрес канала и может различить
+            // одинаковые модули с одинаковыми физическими номерами клемм.
+            // Доверяем ему при неоднозначном module_offset; одиночное
+            // несовпадение не должно перебивать некорректную запись.
+            var channelOffsetMatches = channelOffset >= 0
+                ? candidates
+                    .Where(x => GetChannelOffset(x.module, addressSpace,
+                        physicalPort) == channelOffset)
+                    .ToList()
+                : candidates.Take(0).ToList();
+            bool channelOffsetResolvesModule = channelOffsetMatches.Count == 1 &&
+                (exactMatches.Count > 1 && exactMatches.Any(x =>
+                    x.index == channelOffsetMatches[0].index) ||
+                 inputOffsetMatches.Count > 1 && inputOffsetMatches.Any(x =>
+                    x.index == channelOffsetMatches[0].index) ||
+                 exactMatches.Count == 0 && inputOffsetMatches.Any(x =>
+                    x.index == channelOffsetMatches[0].index) ||
+                 exactMatches.Count == 1 &&
+                    exactMatches[0].index == channelOffsetMatches[0].index);
+            if (channelOffsetResolvesModule)
+                return channelOffsetMatches[0].index + 1;
+
             if (exactMatches.Count == 1)
                 return exactMatches[0].index + 1;
 
@@ -743,13 +776,6 @@ namespace EasyEPlanner
                     : -1;
             }
 
-            // EPLAN записывает в module_offset InOffset даже для выходов.
-            // Если InOffset совпал и физическая клемма однозначна среди
-            // модулей этого типа, восстановим исходный модуль.
-            var inputOffsetMatches = candidates
-                .Where(x => x.module.InOffset == moduleOffset &&
-                    x.module.Info.ChannelClamps?.Contains(physicalPort) == true)
-                .ToList();
             if (inputOffsetMatches.Count == 1)
                 return inputOffsetMatches[0].index + 1;
 
@@ -792,6 +818,47 @@ namespace EasyEPlanner
                         IOModuleInfo.ADDRESS_SPACE_TYPE.AOAIDODI,
                 _ => true,
             };
+        }
+
+        private static int GetChannelOffset(IIOModule module,
+            IOModuleInfo.ADDRESS_SPACE_TYPE addressSpace, int physicalPort)
+        {
+            int[] addresses = addressSpace switch
+            {
+                IOModuleInfo.ADDRESS_SPACE_TYPE.DI or
+                IOModuleInfo.ADDRESS_SPACE_TYPE.AI =>
+                    module.Info.ChannelAddressesIn,
+                IOModuleInfo.ADDRESS_SPACE_TYPE.DO or
+                IOModuleInfo.ADDRESS_SPACE_TYPE.AO =>
+                    module.Info.ChannelAddressesOut,
+                _ => null,
+            };
+
+            if (addresses == null || physicalPort < 0 ||
+                physicalPort >= addresses.Length || addresses[physicalPort] < 0)
+            {
+                return -1;
+            }
+
+            int baseOffset = addressSpace switch
+            {
+                IOModuleInfo.ADDRESS_SPACE_TYPE.DI or
+                IOModuleInfo.ADDRESS_SPACE_TYPE.AI => module.InOffset,
+                IOModuleInfo.ADDRESS_SPACE_TYPE.DO or
+                IOModuleInfo.ADDRESS_SPACE_TYPE.AO => module.OutOffset,
+                _ => 0,
+            };
+
+            // Для IO-Link дискретные адреса не используют смещение узла;
+            // аналоговые адреса сохраняют In/OutOffset как обычно.
+            if (module.IsIOLink() && addressSpace is
+                IOModuleInfo.ADDRESS_SPACE_TYPE.DI or
+                IOModuleInfo.ADDRESS_SPACE_TYPE.DO)
+            {
+                baseOffset = 0;
+            }
+
+            return baseOffset + addresses[physicalPort];
         }
 
         private static int GetModuleOffset(IIOModule module,

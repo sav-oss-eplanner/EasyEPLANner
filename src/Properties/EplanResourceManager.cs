@@ -14,6 +14,21 @@ namespace EasyEPlanner.Properties
     /// </summary>
     internal sealed class EplanResourceManager : ResourceManager
     {
+        internal static ResourceSet CreateResourceSet(Stream stream)
+        {
+            // Modern SDK builds serialize non-string resources with
+            // System.Resources.Extensions. Prefer its reader when the app
+            // ships that assembly, while keeping classic EPLAN builds
+            // compatible with the framework ResourceReader format.
+            var readerType = Type.GetType(
+                "System.Resources.Extensions.DeserializingResourceReader, " +
+                "System.Resources.Extensions", throwOnError: false);
+            var reader = readerType == null
+                ? (IResourceReader)new ResourceReader(stream)
+                : (IResourceReader)Activator.CreateInstance(readerType, stream);
+            return new ResourceSet(reader);
+        }
+
         private readonly Assembly resourceAssembly;
         private readonly object resourceSetLock = new object();
         private ResourceSet resourceSet;
@@ -40,7 +55,7 @@ namespace EasyEPlanner.Properties
                     if (stream == null)
                         return null;
 
-                    resourceSet = new ResourceSet(stream);
+                    resourceSet = CreateResourceSet(stream);
                 }
             }
 
@@ -78,7 +93,7 @@ namespace EasyEPlanner.Properties
                     if (stream == null)
                         return null;
 
-                    resourceSet = new ResourceSet(stream);
+                    resourceSet = EplanResourceManager.CreateResourceSet(stream);
                 }
             }
 

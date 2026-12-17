@@ -97,11 +97,18 @@ namespace Editor
         /// <returns>Единственный экземпляр класса.</returns>
         public static Editor GetInstance()
         {
-            if (null == instance)
+            if (instance == null)
             {
-                instance = new Editor();
-                instance.editorForm = new NewEditorControl();
+                // Complete the WinForms control before publishing the
+                // singleton. If control creation fails, later calls must not
+                // observe an Editor with an uninitialized editorForm.
+                var created = new Editor
+                {
+                    editorForm = new NewEditorControl()
+                };
+                instance = created;
             }
+
             return instance;
         }
 
