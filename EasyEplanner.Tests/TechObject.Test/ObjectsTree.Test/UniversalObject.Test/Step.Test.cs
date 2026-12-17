@@ -877,27 +877,30 @@ namespace EasyEplanner.Tests
         }
 
         [TestCase(-1)]
-        [TestCase(1)]
+        [TestCase(2)]
         public void Check_ExistingNextStepNumber_ReturnsNoError(int nextStepNumber)
         {
             var step = CreateStepForCheck();
             step.SetPar(1, nextStepNumber, 1);
 
+            Assert.AreEqual(nextStepNumber.ToString(), step.NextStepN);
             var errors = step.Check();
+            var lua = step.SaveAsLuaTable(string.Empty);
 
             StringAssert.DoesNotContain("Номер следующего шага", errors);
+            StringAssert.Contains($"next_step_n = {nextStepNumber},", lua);
         }
 
         [Test]
         public void Check_NonExistingNextStepNumber_ReturnsError()
         {
             var step = CreateStepForCheck();
-            step.SetPar(1, 2, 1);
+            step.SetPar(1, 3, 1);
 
             var errors = step.Check();
 
             StringAssert.Contains("Номер следующего шага", errors);
-            StringAssert.Contains("- \"2\".", errors);
+            StringAssert.Contains("- \"3\".", errors);
             StringAssert.Contains(
                 "\"1. Объект №1 (#0)\" -> операция \"Операция\" -> " +
                 "шаг \"Шаг 1\" -> св-во \"Номер следующего шага\"",
@@ -908,12 +911,12 @@ namespace EasyEplanner.Tests
         public void Check_CurrentStepAsNextStep_ReturnsError()
         {
             var step = CreateStepForCheck();
-            step.SetPar(1, 0, 1);
+            step.SetPar(1, 1, 1);
 
             var errors = step.Check();
 
             StringAssert.Contains("текущий шаг недопустим", errors);
-            StringAssert.Contains("- \"0\".", errors);
+            StringAssert.Contains("- \"1\".", errors);
         }
 
         [Test]
