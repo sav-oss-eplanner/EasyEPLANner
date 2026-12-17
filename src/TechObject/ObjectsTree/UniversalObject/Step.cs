@@ -923,9 +923,9 @@ namespace TechObject
 
             bool isValidNumber = int.TryParse(NextStepN, out int nextStepNumber);
             bool isExistingStep = isValidNumber && (nextStepNumber == -1 ||
-                (nextStepNumber >= 0 && nextStepNumber < state.Steps.Count - 1));
-            bool isCurrentStep = isExistingStep && nextStepNumber >= 0 &&
-                nextStepNumber == state.GetStepN(this) - 1;
+                (nextStepNumber > 0 && nextStepNumber < state.Steps.Count));
+            bool isCurrentStep = isExistingStep && nextStepNumber > 0 &&
+                nextStepNumber == state.GetStepN(this);
 
             if (isExistingStep && !isCurrentStep)
             {
