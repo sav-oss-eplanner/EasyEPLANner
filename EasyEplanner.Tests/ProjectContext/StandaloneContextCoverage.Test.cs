@@ -24,18 +24,10 @@ namespace EasyEplannerTests.ProjectContext
             "TEST_STANDALONE_OBJECT";
 
         private static readonly string TestBaseObjectsDescription =
-            "base_tech_objects = function()\n" +
-            "    return\n" +
-            "    {\n" +
-            "        " + TestBaseObjectEplanName + " =\n" +
-            "        {\n" +
-            "            name = 'Тестовый объект',\n" +
-            "            defaultNameEplan = 'TEST',\n" +
-            "            s88Level = 2,\n" +
-            "            basicName = 'test_standalone_object',\n" +
-            "        },\n" +
-            "    }\n" +
-            "end\n";
+            "AddBaseObject('Тестовый объект', '" +
+            TestBaseObjectEplanName + "', 2,\n" +
+            "    'test_standalone_object', '', false, '', 'TankObj',\n" +
+            "    false, false, 2, 'TEST', false, '')\n";
 
         private string assemblyDir;
         private string systemLua;
@@ -197,9 +189,10 @@ namespace EasyEplannerTests.ProjectContext
         [Test]
         public void TrySaveTechObjectsFromContext_NotSilentInStandalone_LogsProjectCheckErrors()
         {
+            string tempSysLua = CreateSystemLuaWithTestBaseObject();
             ProjectManager.GetInstance().InitStandalone(
-                new FileProjectContext(tempFolder, systemLua, assemblyDir));
-            var context = new FileProjectContext(tempFolder, systemLua,
+                new FileProjectContext(tempFolder, tempSysLua, assemblyDir));
+            var context = new FileProjectContext(tempFolder, tempSysLua,
                 assemblyDir);
             ProjectContextHolder.Current = context;
 
@@ -358,17 +351,7 @@ namespace EasyEplannerTests.ProjectContext
         [Test]
         public void InitStandalone_InitializesContextStandaloneModeAndBaseObjects()
         {
-            // Загрузка базовых объектов требует sys_base_objects_initializer.lua
-            // и файлов описания. Без них загрузчик выводит MessageBox,
-            // поэтому при отсутствии каталога тест пропускается.
-            string originalLua = FindOriginalLuaFolder();
-            if (originalLua == null)
-            {
-                Assert.Ignore("Не найден каталог Lua с описанием базовых " +
-                    "объектов (src\\bin\\<configuration>\\Lua).");
-            }
-
-            string tempSysLua = CopySystemLuaWithTestBaseObject(originalLua);
+            string tempSysLua = CreateSystemLuaWithTestBaseObject();
             var context = new FileProjectContext(tempFolder, tempSysLua,
                 assemblyDir);
 
@@ -401,20 +384,19 @@ namespace EasyEplannerTests.ProjectContext
         }
 
         /// <summary>
-        /// Копирует необходимые системные скрипты во временный каталог и
-        /// добавляет минимальное описание одного базового объекта.
+        /// Создаёт изолированные Lua-фикстуры для standalone-тестов.
+        /// Данные не зависят от каталога сборки и не вызывают диалог,
+        /// если системные файлы EPLAN не установлены.
         /// </summary>
-        private string CopySystemLuaWithTestBaseObject(string originalLua)
+        private string CreateSystemLuaWithTestBaseObject()
         {
             string tempSysLua = Path.Combine(tempFolder, "Lua");
             Directory.CreateDirectory(tempSysLua);
-            foreach (string fileName in new[]
-                { "sys.lua", "sys_restriction.lua",
-                    "sys_base_objects_initializer.lua" })
-            {
-                File.Copy(Path.Combine(originalLua, fileName),
-                    Path.Combine(tempSysLua, fileName), true);
-            }
+            File.WriteAllText(Path.Combine(tempSysLua,
+                "sys_base_objects_initializer.lua"),
+                "init_base_objects = function() end\n");
+            File.WriteAllText(Path.Combine(tempSysLua, "mainPattern.plua"),
+                "-- Test project: ProjectName\n{0}\n");
 
             string baseObjectsDir = Path.Combine(tempSysLua,
                 "BaseObjectsDescriptionFiles");
@@ -423,67 +405,6 @@ namespace EasyEplannerTests.ProjectContext
                 "test_base_objects.lua"), TestBaseObjectsDescription);
 
             return tempSysLua;
-        }
-
-        /// <summary>
-        /// Ищет каталог Lua рядом со сборкой надстройки
-        /// (src\bin\configuration\Lua) с описанием базовых объектов.
-        /// </summary>
-        private static string FindOriginalLuaFolder()
-        {
-            string repoRoot = FindRepositoryRoot();
-            string binRoot = repoRoot == null ? null :
-                Path.Combine(repoRoot, "src", "bin");
-            if (binRoot == null || !Directory.Exists(binRoot))
-            {
-                return null;
-            }
-
-            foreach (string configurationDir in
-                Directory.GetDirectories(binRoot))
-            {
-                string luaDir = Path.Combine(configurationDir, "Lua");
-                if (IsBaseObjectsLuaFolder(luaDir))
-                {
-                    return luaDir;
-                }
-            }
-
-            return null;
-        }
-
-        private static bool IsBaseObjectsLuaFolder(string luaDir)
-        {
-            string baseObjectsDir = Path.Combine(luaDir,
-                "BaseObjectsDescriptionFiles");
-            if (!File.Exists(Path.Combine(luaDir,
-                "sys_base_objects_initializer.lua")) ||
-                !Directory.Exists(baseObjectsDir))
-            {
-                return false;
-            }
-
-            return Directory.GetFiles(baseObjectsDir).Any(file =>
-                !string.Equals(Path.GetFileName(file),
-                    "DescriptionTemplate.lua",
-                    StringComparison.OrdinalIgnoreCase));
-        }
-
-        private static string FindRepositoryRoot()
-        {
-            string dir = Path.GetDirectoryName(
-                typeof(ProjectManagerStandaloneTest).Assembly.Location);
-            while (dir != null)
-            {
-                if (File.Exists(Path.Combine(dir, "src", "EasyEPlanner.sln")))
-                {
-                    return dir;
-                }
-
-                dir = Path.GetDirectoryName(dir);
-            }
-
-            return null;
         }
 
         private static string CreateTemporaryFolder()
