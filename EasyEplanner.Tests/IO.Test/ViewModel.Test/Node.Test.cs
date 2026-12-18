@@ -62,6 +62,67 @@ namespace IOTests
         }
 
         [Test]
+        public void Properties_WhenNodeHasNoEplanFunction_UseSafeFallbacks()
+        {
+            var ioNode = new Mock<IIONode>();
+            ioNode.SetupGet(n => n.Type).Returns(IONode.TYPES.T_ETHERNET);
+            ioNode.SetupGet(n => n.CanDisableNtype).Returns(false);
+            ioNode.SetupGet(n => n.IP).Returns("192.168.1.10");
+            ioNode.SetupGet(n => n.IOModules).Returns(new List<IIOModule>());
+            ioNode.SetupGet(n => n.ExtensionModules).Returns(new List<IIONode>());
+            ioNode.SetupGet(n => n.Function).Returns((StaticHelper.IEplanFunction)null);
+
+            var node = new Node(ioNode.Object, Mock.Of<ILocation>());
+            var properties = node.Items.OfType<Property>()
+                .ToDictionary(property => property.Name);
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual("192.168.1.10", properties["IP-адрес"].Description);
+                Assert.AreEqual(string.Empty, properties["Маска подсети"].Description);
+                Assert.AreEqual(string.Empty, properties["Сетевой шлюз"].Description);
+
+                Assert.DoesNotThrow(() => properties["IP-адрес"].SetValue("192.168.1.11"));
+                Assert.DoesNotThrow(() => properties["Маска подсети"].SetValue("255.255.255.0"));
+                Assert.DoesNotThrow(() => properties["Сетевой шлюз"].SetValue("192.168.1.1"));
+            });
+        }
+
+        [Test]
+        public void Properties_WhenNodeHasEplanFunction_UpdateFunctionValues()
+        {
+            var function = new Mock<StaticHelper.IEplanFunction>();
+            function.SetupProperty(f => f.IP, "192.168.1.10");
+            function.SetupProperty(f => f.SubnetMask, "255.255.255.0");
+            function.SetupProperty(f => f.Gateway, "192.168.1.1");
+
+            var ioNode = new Mock<IIONode>();
+            ioNode.SetupGet(n => n.Type).Returns(IONode.TYPES.T_ETHERNET);
+            ioNode.SetupGet(n => n.CanDisableNtype).Returns(false);
+            ioNode.SetupGet(n => n.IOModules).Returns(new List<IIOModule>());
+            ioNode.SetupGet(n => n.ExtensionModules).Returns(new List<IIONode>());
+            ioNode.SetupGet(n => n.Function).Returns(function.Object);
+
+            var node = new Node(ioNode.Object, Mock.Of<ILocation>());
+            var properties = node.Items.OfType<Property>()
+                .ToDictionary(property => property.Name);
+
+            properties["IP-адрес"].SetValue("192.168.1.20");
+            properties["Маска подсети"].SetValue("255.255.0.0");
+            properties["Сетевой шлюз"].SetValue("192.168.1.254");
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual("192.168.1.20", function.Object.IP);
+                Assert.AreEqual("255.255.0.0", function.Object.SubnetMask);
+                Assert.AreEqual("192.168.1.254", function.Object.Gateway);
+                Assert.AreEqual("192.168.1.20", properties["IP-адрес"].Description);
+                Assert.AreEqual("255.255.0.0", properties["Маска подсети"].Description);
+                Assert.AreEqual("192.168.1.254", properties["Сетевой шлюз"].Description);
+            });
+        }
+
+        [Test]
         public void Name_ExtensionNode_ReturnsFullNameWithoutPrefix()
         {
             var ioNode = Mock.Of<IIONode>(n =>
