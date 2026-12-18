@@ -8,6 +8,7 @@ using System.Windows.Forms;
 using System;
 using System.Threading.Tasks;
 using System.Diagnostics.CodeAnalysis;
+using System.Text.RegularExpressions;
 
 namespace InterprojectExchange
 {
@@ -403,7 +404,7 @@ namespace InterprojectExchange
                     EncodingDetector.DetectFileEncoding(pathToSharedFile));
                 string sharedInfo = reader.ReadToEnd();
                 reader.Close();
-                lua.DoString(sharedInfo);
+                lua.DoString(NormalizeDuplicateSharedDevicesKeys(sharedInfo));
                 // Функция из Lua
                 lua.DoString("init_current_project_shared_lua()");
                 ReadModelSharedFileToList(projName, pathToSharedFile);
@@ -426,11 +427,71 @@ namespace InterprojectExchange
                     EncodingDetector.DetectFileEncoding(pathToSharedFile));
                 string sharedInfo = reader.ReadToEnd();
                 reader.Close();
-                lua.DoString(sharedInfo);
+                lua.DoString(NormalizeDuplicateSharedDevicesKeys(sharedInfo));
                 // Функция из Lua
                 lua.DoString("init_advanced_project_shared_lua()");
                 ReadModelSharedFileToList(projName, pathToSharedFile);
             }
+        }
+
+        /// <summary>
+        /// Lua перезаписывает записи с одинаковым ключом. В shared_devices
+        /// временно перенумеровываем повторяющиеся ключи для чтения обмена.
+        /// Исходный файл при этом не изменяется.
+        /// </summary>
+        private static string NormalizeDuplicateSharedDevicesKeys(string sharedInfo)
+        {
+            string[] lines = Regex.Split(sharedInfo, @"\r\n|\n|\r");
+            int tableStart = Array.FindIndex(lines, line =>
+                Regex.IsMatch(line, @"^[ \t]*shared_devices[ \t]*="));
+            if (tableStart < 0)
+            {
+                return sharedInfo;
+            }
+
+            var usedKeys = new HashSet<int>();
+            var keyPattern = new Regex(@"^(?<indent>[ \t]*)\[(?<key>-?\d+)\](?<equals>[ \t]*=)");
+            int depth = 0;
+            bool tableStarted = false;
+            bool changed = false;
+
+            for (int i = tableStart; i < lines.Length; i++)
+            {
+                if (tableStarted && depth == 1)
+                {
+                    lines[i] = keyPattern.Replace(lines[i], match =>
+                    {
+                        int key = int.Parse(match.Groups["key"].Value);
+                        if (usedKeys.Add(key))
+                        {
+                            return match.Value;
+                        }
+
+                        int uniqueKey = -1;
+                        while (!usedKeys.Add(uniqueKey))
+                        {
+                            uniqueKey--;
+                        }
+
+                        changed = true;
+                        return $"{match.Groups["indent"].Value}[{uniqueKey}]" +
+                            match.Groups["equals"].Value;
+                    });
+                }
+
+                string lineWithoutComment = lines[i].Split(new[] { "--" },
+                    2, StringSplitOptions.None)[0];
+                depth += lineWithoutComment.Count(character => character == '{');
+                depth -= lineWithoutComment.Count(character => character == '}');
+                tableStarted |= depth > 0;
+
+                if (tableStarted && depth == 0)
+                {
+                    break;
+                }
+            }
+
+            return changed ? string.Join(Environment.NewLine, lines) : sharedInfo;
         }
 
         /// <summary>
