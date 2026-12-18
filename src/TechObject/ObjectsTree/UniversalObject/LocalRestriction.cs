@@ -16,10 +16,13 @@ namespace TechObject
         }
 
         /// <summary>
-        /// Установка новых значений ограничений для объектов с таким же типом
+        /// Скопировать ограничение на объекты того же типа.
         /// </summary>
-        /// <param name="dict">Словарь ограничений объекта, вызвавшего
-        /// обновление</param>
+        public void CopyToSimilarObjects()
+        {
+            SetNewValueAtTheSameObjects(restrictList);
+        }
+
         private void SetNewValueAtTheSameObjects(
             IDictionary<int, List<int>> dict)
         {

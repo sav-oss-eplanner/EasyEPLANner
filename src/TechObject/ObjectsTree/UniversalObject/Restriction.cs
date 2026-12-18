@@ -527,7 +527,9 @@ namespace TechObject
         /// </summary>
         /// <param name="oldObjN">Номер старого объекта</param>
         /// <param name="newObjN">Номер нового объекта</param>
-        public void ModifyRestrictObj(int oldObjN, int newObjN)
+        /// <param name="ownerModeNum">Номер операции копируемого ограничения</param>
+        public void ModifyRestrictObj(int oldObjN, int newObjN,
+            int ownerModeNum)
         {
             ownerObjNum = newObjN;
 
@@ -540,6 +542,17 @@ namespace TechObject
                 }
             }
             ChangeRestrictList();
+            if (restrictList.TryGetValue(newObjN, out var modes))
+            {
+                // Убираем только ссылку на копируемую операцию; ограничения
+                // на другие операции того же объекта остаются.
+                modes.Remove(ownerModeNum);
+                if (modes.Count == 0)
+                {
+                    restrictList.Remove(newObjN);
+                }
+                ChangeRestrictStr();
+            }
         }
 
         public string Name

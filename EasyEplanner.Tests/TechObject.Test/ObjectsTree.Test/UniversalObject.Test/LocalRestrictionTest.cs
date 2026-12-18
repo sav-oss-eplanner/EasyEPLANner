@@ -97,10 +97,12 @@ namespace TechObject.Tests
             techObjects.Add(techObject1);
             techObjects.Add(techObject2_SameTechType);
             techObjects.Add(techObject3_OtherTechType);
-            TechObjectManager.GetInstance().TechObjects.Add(processCellTechObject);
-            TechObjectManager.GetInstance().TechObjects.Add(techObject1);
-            TechObjectManager.GetInstance().TechObjects.Add(techObject2_SameTechType);
-            TechObjectManager.GetInstance().TechObjects.Add(techObject3_OtherTechType);
+            var globalTechObjectManager = TechObjectManager.GetInstance();
+            globalTechObjectManager.TechObjects.Clear();
+            globalTechObjectManager.TechObjects.Add(processCellTechObject);
+            globalTechObjectManager.TechObjects.Add(techObject1);
+            globalTechObjectManager.TechObjects.Add(techObject2_SameTechType);
+            globalTechObjectManager.TechObjects.Add(techObject3_OtherTechType);
 
             baseObject.AddObject(techObject1);
             baseObject.AddObject(techObject2_SameTechType);
@@ -137,7 +139,40 @@ namespace TechObject.Tests
 
                 Assert.AreEqual(string.Empty, to3Mode1.GetRestrictionManager().Restrictions[0].EditText[1]);
                 Assert.AreEqual(string.Empty, to3Mode2.GetRestrictionManager().Restrictions[0].EditText[1]);
-                TechObjectManager.GetInstance().TechObjects.Clear();
+
+                localRestriction.SetValue(new Dictionary<int, List<int>>
+                {
+                    { 2, new List<int> { 1 } },
+                });
+                to1Mode1.CopyRestrictionsToSimilarObjects();
+                Assert.AreEqual("{ 2, 1 }", to1Mode1.GetRestrictionManager().Restrictions[0].EditText[1]);
+                Assert.AreEqual("{ 3, 1 }", to2Mode1.GetRestrictionManager().Restrictions[0].EditText[1]);
+
+                localRestriction.SetValue(new Dictionary<int, List<int>>
+                {
+                    { 2, new List<int> { 2 } },
+                });
+                Assert.AreEqual("{ 2, 2 }", localRestriction.EditText[1]);
+                Assert.AreEqual("{ 2, 1 }", to1Mode2.GetRestrictionManager().Restrictions[0].EditText[1]);
+                var replacedLocalMode = techObject1.ModesManager
+                    .Replace(to1Mode2, to1Mode1) as Mode;
+                Assert.IsNotNull(replacedLocalMode);
+                Assert.AreEqual("{ 2, 2 }", localRestriction.EditText[1]);
+                Assert.AreEqual("{ 2, 1 }", replacedLocalMode
+                    .GetRestrictionManager().Restrictions[0].EditText[1]);
+
+                var totalRestriction = to1Mode1.GetRestrictionManager().Restrictions[1];
+                totalRestriction.SetNewValue(new Dictionary<int, List<int>>
+                {
+                    { 3, new List<int> { 1 } },
+                });
+                var replacedMode = techObject2_SameTechType.ModesManager
+                    .Replace(to2Mode1, to1Mode1) as Mode;
+                Assert.IsNotNull(replacedMode);
+                Assert.AreEqual("{ 3, 1 }", totalRestriction.EditText[1]);
+                Assert.AreEqual("{ 2, 1 }", replacedMode.GetRestrictionManager()
+                    .Restrictions[1].EditText[1]);
+                globalTechObjectManager.TechObjects.Clear();
             });
         }
     }

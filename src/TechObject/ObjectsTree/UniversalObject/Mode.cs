@@ -309,8 +309,7 @@ namespace TechObject
 
         public void ModifyRestrictObj(int oldObjN, int newObjN)
         {
-
-            restrictionMngr.ModifyRestrictObj(oldObjN, newObjN);
+            restrictionMngr.ModifyRestrictObj(oldObjN, newObjN, getN(this));
         }
 
         public void ChangeModeNum(TechObject techObject, int prev, int curr)
@@ -326,8 +325,71 @@ namespace TechObject
             }
             else
             {
+                PreserveIncomingCrossRestrictions(oldMode);
                 restrictionMngr.ChangeCrossRestriction(oldMode
                     .GetRestrictionManager());
+            }
+        }
+
+        private void PreserveIncomingCrossRestrictions(Mode oldMode)
+        {
+            var techObjectManager = TechObjectManager.GetInstance();
+            int ownerObjectNum = techObjectManager.GetTechObjectN(owner.Owner);
+            int ownerModeNum = getN(this);
+            var oldRestrictions = oldMode.GetRestrictionManager().Restrictions;
+
+            foreach (var oldRestriction in oldRestrictions)
+            {
+                var replacementRestriction = restrictionMngr.Restrictions
+                    .First(restriction => restriction.LuaName == oldRestriction.LuaName);
+
+                foreach (var entry in oldRestriction.RestrictDictionary)
+                {
+                    var sourceTechObject = techObjectManager.TechObjects
+                        .ElementAtOrDefault(entry.Key - 1);
+                    foreach (int sourceModeNum in entry.Value)
+                    {
+                        if (entry.Key == ownerObjectNum &&
+                            sourceModeNum == ownerModeNum)
+                        {
+                            continue;
+                        }
+
+                        var sourceMode = sourceTechObject?.GetMode(
+                            sourceModeNum - 1);
+                        var sourceRestriction = sourceMode?
+                            .GetRestrictionManager().Restrictions
+                            .FirstOrDefault(restriction =>
+                                restriction.LuaName == oldRestriction.LuaName);
+
+                        bool reciprocalRestrictionExists =
+                            sourceRestriction != null &&
+                            sourceRestriction.RestrictDictionary.TryGetValue(
+                                ownerObjectNum, out var restrictedModes) &&
+                            restrictedModes.Contains(ownerModeNum);
+                        bool isIntraObjectLocalRestriction =
+                            entry.Key == ownerObjectNum &&
+                            oldRestriction.IsLocalRestrictionUse &&
+                            oldRestriction.LuaName != "NextModeRestriction";
+
+                        if (reciprocalRestrictionExists ||
+                            isIntraObjectLocalRestriction)
+                        {
+                            replacementRestriction.AddRestriction(
+                                entry.Key, sourceModeNum);
+                        }
+                    }
+                }
+            }
+        }
+
+        public void CopyRestrictionsToSimilarObjects()
+        {
+            foreach (var restriction in restrictionMngr.Restrictions
+                .OfType<LocalRestriction>()
+                .Where(restriction => restriction.RestrictDictionary.Count > 0))
+            {
+                restriction.CopyToSimilarObjects();
             }
         }
 
