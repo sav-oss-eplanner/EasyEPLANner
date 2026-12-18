@@ -430,7 +430,7 @@ namespace EasyEPlanner
 
             if (node[shortModuleNumber - 1] is null)
             {
-                SetModule(node, nodeModule, shortModuleNumber);
+                SetModule(node, nodeModule, shortModuleNumber, visibleName);
                 return;
             }
 
@@ -439,15 +439,21 @@ namespace EasyEPlanner
 
         [ExcludeFromCodeCoverage]
         private static void SetModule(IO.IIONode node,
-            IO.IOModule nodeModule, int shortModuleNumber)
+            IO.IOModule nodeModule, int shortModuleNumber, string visibleName)
         {
             try
             {
                 node.SetModule(nodeModule, shortModuleNumber);
             }
-            catch (IO.IONode.AddressAreaNullReferenceException ex)
+            catch (IO.IONode.AddressAreaNullReferenceException)
             {
-                Logs.AddMessage(ex.Message);
+                // Модуль не добавляется в узел, поэтому привязка устройств
+                // к его клеммам не читается - об этом нужно сообщить явно.
+                Logs.AddMessage($"Модуль \"{visibleName}\" не добавлен: " +
+                    $"для узла \"A{node.NodeNumber}\" не определено " +
+                    "адресное пространство (узел отсутствует в проекте или " +
+                    "его тип не поддерживает модули). Привязка устройств к " +
+                    "клеммам модуля не прочитана.\n");
             }
             catch (IO.IONode.ModulesPerNodeOutOfRageException ex)
             {
