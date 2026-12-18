@@ -443,14 +443,17 @@ namespace InterprojectExchange
         {
             string[] lines = Regex.Split(sharedInfo, @"\r\n|\n|\r");
             int tableStart = Array.FindIndex(lines, line =>
-                Regex.IsMatch(line, @"^[ \t]*shared_devices[ \t]*="));
+                Regex.IsMatch(line, @"^[ \t]*shared_devices[ \t]*=",
+                    RegexOptions.None, TimeSpan.FromMilliseconds(100)));
             if (tableStart < 0)
             {
                 return sharedInfo;
             }
 
             var usedKeys = new HashSet<int>();
-            var keyPattern = new Regex(@"^(?<indent>[ \t]*)\[(?<key>-?\d+)\](?<equals>[ \t]*=)");
+            var keyPattern = new Regex(
+                @"^(?<indent>[ \t]*)\[(?<key>-?\d+)\](?<equals>[ \t]*=)",
+                RegexOptions.None, TimeSpan.FromMilliseconds(100));
             int depth = 0;
             bool tableStarted = false;
             bool changed = false;
