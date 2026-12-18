@@ -23,7 +23,7 @@ namespace EplanDevice
             switch (subtype)
             {
                 case "DI_VIRT":
-                    parameters.Add(Parameter.P_DT, null);
+                    parameters.Add(Parameter.P_DT, 0);
                     break;
 
                 case "DI":
