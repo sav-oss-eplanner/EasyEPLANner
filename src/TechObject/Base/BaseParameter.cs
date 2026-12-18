@@ -604,6 +604,25 @@ namespace TechObject
             return null;
         }
 
+        /// <summary>
+        /// Записать ошибку проверки в лог.
+        /// </summary>
+        /// <remarks>
+        /// Во время загрузки описания объектов операции и привязанные
+        /// агрегаты создаются по одной, поэтому ошибки в этот момент не
+        /// пишутся: проверка повторится при полной проверке проекта.
+        /// </remarks>
+        /// <param name="error">Текст ошибки</param>
+        private void AddCheckError(string error)
+        {
+            if (TechObjectManager.IsLoadingDescriptions)
+            {
+                return;
+            }
+
+            Logs.AddMessage(error);
+        }
+
         public virtual void Check()
         {
             if (IsEmpty || Disabled)
@@ -734,7 +753,7 @@ namespace TechObject
                 SetNewValue(string.Empty);
             }
 
-            Logs.AddMessage($"{errContext} - Могут быть установлены только параметры или сигналы {devTypesContext};\n");
+            AddCheckError($"{errContext} - Могут быть установлены только параметры или сигналы {devTypesContext};\n");
         }
 
         private void CheckSignals(string errContext, string devTypesContext,
@@ -745,7 +764,7 @@ namespace TechObject
                 return;
 
             SetNewValue(string.Join(" ", correctSignalNames));
-            Logs.AddMessage($"{errContext} - могут быть установлены только сигналы {devTypesContext};\n");
+            AddCheckError($"{errContext} - могут быть установлены только сигналы {devTypesContext};\n");
         }
 
         private void CheckParameters(string errContext)
@@ -755,7 +774,7 @@ namespace TechObject
                 return;
 
             SetNewValue(string.Empty);
-            Logs.AddMessage($"{errContext} - могут быть установлены только параметры;\n");
+            AddCheckError($"{errContext} - могут быть установлены только параметры;\n");
         }
 
         private void CheckOperations(string errContext)
@@ -764,7 +783,7 @@ namespace TechObject
                 TryGetOperationByNumber(Value, out _))
                 return;
 
-            Logs.AddMessage($"{errContext} - может быть установлен только номер существующей операции;\n");
+            AddCheckError($"{errContext} - может быть установлен только номер существующей операции;\n");
         }
 
         private bool TryGetOperationByNumber(string value, out Mode operation)

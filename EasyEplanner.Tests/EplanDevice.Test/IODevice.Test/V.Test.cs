@@ -3,6 +3,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EplanDevice;
+using EasyEPlanner;
+using IO;
+using Moq;
 
 namespace Tests.EplanDevices
 {
@@ -877,6 +880,84 @@ namespace Tests.EplanDevices
             };
         }
 
+
+        [Test]
+        public void Check_VtugValveWithoutMappedPneumaticIsland_DoesNotReportBindingOrderError()
+        {
+            string errors = CheckVtugValveWithFirstBinding(
+                mappedVtug: null);
+
+            Assert.That(errors, Does.Not.Contain(
+                "первым в списке привязанных устройств должен идти"));
+        }
+
+        [Test]
+        public void Check_VtugValveWithMappedPneumaticIsland_StillChecksBindingOrder()
+        {
+            var vtug = new Y("TESTY1", "+TEST-Y1", "", 1,
+                "TEST", 1, "VTUG article");
+            Assert.That(vtug.SetSubType("DEV_VTUG_8"), Is.Empty);
+
+            string errors = CheckVtugValveWithFirstBinding(vtug);
+
+            Assert.That(errors, Does.Contain(
+                "первым в списке привязанных устройств должен идти"));
+        }
+
+        private static string CheckVtugValveWithFirstBinding(Y mappedVtug)
+        {
+            var ioManager = IOManager.GetInstance();
+            var deviceManager = DeviceManager.GetInstance();
+            var previousProjectContext = ProjectContextHolder.Current;
+            int nodeIndex = ioManager.IONodes.Count;
+            const int moduleNumber = 1;
+            const int physicalClamp = 78;
+
+            var valve = new V("TESTV1", "+TEST-V1", "", 1,
+                "TEST", 1, "Valve article");
+            Assert.That(valve.SetSubType(V_IOLINK_VTUG_DO1), Is.Empty);
+            valve.Channels.Single(channel =>
+                channel.Name == IODevice.IOChannel.AO).SetChannel(
+                    nodeIndex, moduleNumber, physicalClamp, 101, 1, 0);
+
+            var firstBinding = new V("TESTV2", "+TEST-V2", "", 2,
+                "TEST", 1, "Valve article");
+            var devicesByClamp = new List<IIODevice>[80];
+            devicesByClamp[physicalClamp] = new List<IIODevice>
+            {
+                firstBinding
+            };
+
+            var module = new Mock<IIOModule>();
+            module.SetupGet(x => x.Devices).Returns(devicesByClamp);
+            var node = new Mock<IIONode>();
+            node.SetupGet(x => x.IOModules).Returns(
+                new List<IIOModule> { module.Object });
+            node.Setup(x => x[moduleNumber - 1]).Returns(module.Object);
+
+            ioManager.IONodes.Add(node.Object);
+            ProjectContextHolder.Current = new FileProjectContext(
+                ".", string.Empty, string.Empty);
+            if (mappedVtug != null)
+            {
+                mappedVtug.Channels.Single(channel =>
+                    channel.Name == IODevice.IOChannel.AO).SetChannel(
+                        nodeIndex, moduleNumber, physicalClamp, 101, 1, 0);
+                deviceManager.Devices.Add(mappedVtug);
+            }
+
+            try
+            {
+                return valve.Check();
+            }
+            finally
+            {
+                ProjectContextHolder.Current = previousProjectContext;
+                ioManager.IONodes.RemoveAt(nodeIndex);
+                if (mappedVtug != null)
+                    deviceManager.Devices.Remove(mappedVtug);
+            }
+        }
 
         [TestCase(nameof(DeviceSubType.V_IOLINK_VTUG_DO1), "", 1, nameof(IODevice.RuntimeParameter.R_VTUG_NUMBER))]
         [TestCase(nameof(DeviceSubType.V_IOL_TERMINAL_MIXPROOF_DO3), "Открыть", 2, nameof(IODevice.RuntimeParameter.R_ID_ON))]

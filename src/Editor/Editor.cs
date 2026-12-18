@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 using System.Windows.Forms;
 
 namespace Editor
@@ -27,7 +27,11 @@ namespace Editor
         /// Вызов окна редактирования технологических объектов.
         /// </summary>
         /// <param name="objectTree">Дерево объектов</param>
-        public void OpenEditor(ITreeViewItem objectTree)
+        /// <param name="host">Хост для standalone (обычный Control/Form);
+        /// null — встраивание в EPLAN.</param>
+        [ExcludeFromCodeCoverage]
+        public void OpenEditor(ITreeViewItem objectTree,
+            System.Windows.Forms.Control host = null)
         {
             if (editorForm.wasInit == false)
             {
@@ -36,7 +40,14 @@ namespace Editor
                 editorForm.wasInit = true;
             }
 
-            editorForm.ShowDlg();
+            if (host != null)
+            {
+                editorForm.ShowInHost(host);
+            }
+            else
+            {
+                editorForm.ShowDlg();
+            }
         }
 
         public bool IsShown()
@@ -86,11 +97,18 @@ namespace Editor
         /// <returns>Единственный экземпляр класса.</returns>
         public static Editor GetInstance()
         {
-            if (null == instance)
+            if (instance == null)
             {
-                instance = new Editor();
-                instance.editorForm = new NewEditorControl();
+                // Complete the WinForms control before publishing the
+                // singleton. If control creation fails, later calls must not
+                // observe an Editor with an uninitialized editorForm.
+                var created = new Editor
+                {
+                    editorForm = new NewEditorControl()
+                };
+                instance = created;
             }
+
             return instance;
         }
 

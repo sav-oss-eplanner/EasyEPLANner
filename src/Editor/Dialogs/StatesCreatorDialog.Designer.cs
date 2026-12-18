@@ -29,7 +29,7 @@
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(StatesCreatorDialog));
+            System.ComponentModel.ComponentResourceManager resources = new EasyEPlanner.Properties.EplanComponentResourceManager(typeof(StatesCreatorDialog));
             this.StatesListView = new System.Windows.Forms.ListView();
             this.StatesImageList = new System.Windows.Forms.ImageList(this.components);
             this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();

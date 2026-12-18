@@ -5,6 +5,30 @@ namespace Tests.EplanDevices
 {
     public class DeviceTest
     {
+        [TestCase("new description", "new description")]
+        [TestCase(null, "")]
+        public void SetDescription_UpdatesDescription(string value,
+            string expected)
+        {
+            var device = new EplanDevice.AI("TANK1AI1", "+TANK1-AI1",
+                "old description", 1, "TANK", 1);
+
+            device.SetDescription(value);
+
+            Assert.AreEqual(expected, device.Description);
+        }
+
+        [Test]
+        public void SaveAsLuaTable_NormalizesMultilineDescription()
+        {
+            var device = new EplanDevice.AI("TANK1AI1", "+TANK1-AI1",
+                "first\nsecond", 1, "TANK", 1);
+
+            string lua = device.SaveAsLuaTable(string.Empty);
+
+            StringAssert.Contains("descr   = 'first. second'", lua);
+        }
+
         [TestCaseSource(nameof(CompareTestData))]
         public void CompareTest(int expected, EplanDevice.IODevice x, 
             EplanDevice.IODevice y)

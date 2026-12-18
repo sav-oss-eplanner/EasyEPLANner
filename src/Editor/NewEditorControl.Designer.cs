@@ -31,7 +31,7 @@ namespace Editor
         private void InitializeComponent()
             {
             this.components = new System.ComponentModel.Container();
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(NewEditorControl));
+            System.ComponentModel.ComponentResourceManager resources = new EasyEPlanner.Properties.EplanComponentResourceManager(typeof(NewEditorControl));
             this.toolStrip = new System.Windows.Forms.ToolStrip();
             this.expandDropDownList = new System.Windows.Forms.ToolStripDropDownButton();
             this.expandButton1 = new System.Windows.Forms.ToolStripMenuItem();

@@ -72,6 +72,21 @@ namespace EasyEPlanner.mpk.View
 
         private void ExportBttn_Click(object sender, EventArgs e)
         {
+            string directory = MpkDirectoryTextBox.Text.Trim();
+            string containerName = MainContainerNameTextBox.Text.Trim();
+            if (string.IsNullOrWhiteSpace(directory) ||
+                string.IsNullOrWhiteSpace(containerName))
+            {
+                MessageBox.Show(this,
+                    "Укажите каталог сохранения и название контейнера.",
+                    "Экспорт компонентов", MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            Context.MpkDirectory = directory;
+            Context.MainContainerName = containerName;
+            Context.Rewrite = NewContainerBttn.Checked;
             DialogResult = DialogResult.OK;
             Close();
         }

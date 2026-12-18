@@ -124,6 +124,19 @@ namespace IOTests
         }
 
         [Test]
+        public void SaveAsLuaTable_EscapesLocationAndLocationDescription()
+        {
+            var node = new IONode("750-352", 1, 200, "1.1.1.1",
+                "A200", "rack's", "operator's side");
+
+            string lua = node.SaveAsLuaTable(string.Empty);
+
+            StringAssert.Contains("location = 'rack\\'s',", lua);
+            StringAssert.Contains(
+                "location_description = 'operator\\'s side',", lua);
+        }
+
+        [Test]
         public void SaveAsLuaTable_WhenCouplerOff_SavesEmptyNtype()
         {
             var testNode = new IONode("750-352", 1, 200, "1.1.1.1", "A200", StrStub, StrStub);

@@ -524,7 +524,17 @@
     <Compile Include="PInvokeUtil.cs" />
     <Compile Include="FileSavers\PrgLuaSaver.cs" />
     <Compile Include="Configuration\ProjectConfiguration.cs" />
+    <Compile Include="Configuration\StandaloneProjectConfiguration.cs" />
     <Compile Include="FileSavers\ProjectDescriptionSaver.cs" />
+    <Compile Include="FileReaders\LuaMainIoLoader.cs" />
+    <Compile Include="FileReaders\DeviceSync\DeviceLuaSnapshot.cs" />
+    <Compile Include="FileReaders\DeviceSync\DeviceLuaChange.cs" />
+    <Compile Include="FileReaders\DeviceSync\DeviceLuaChangeComparer.cs" />
+    <Compile Include="FileReaders\DeviceSync\DeviceLuaChangeApplier.cs" />
+    <Compile Include="FileReaders\DeviceSync\DeviceLuaFsaSynchronizer.cs" />
+    <Compile Include="FileReaders\DeviceSync\DeviceLuaChangesDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="ProjectImportICP\SetupDevicesNames.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -533,7 +543,12 @@
     </Compile>
     <Compile Include="ProjectImportICP\XmlNodeChbaseExtension.cs" />
     <Compile Include="ProjectManager.cs" />
+    <Compile Include="ProjectContext\IProjectContext.cs" />
+    <Compile Include="ProjectContext\ProjectContextHolder.cs" />
+    <Compile Include="ProjectContext\FileProjectContext.cs" />
+    <Compile Include="ProjectContext\EplanProjectContext.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Properties\EplanResourceManager.cs" />
     <Compile Include="Properties\Resources.Designer.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>

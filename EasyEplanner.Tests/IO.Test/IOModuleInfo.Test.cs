@@ -15,6 +15,13 @@ namespace IOTests
             IOModuleInfo.Modules.Clear();
         }
 
+        [Test]
+        public void GetModuleInfoByNumber_UnknownNumber_ReturnsStub()
+        {
+            Assert.AreSame(IOModuleInfo.Stub,
+                IOModuleInfo.GetModuleInfoByNumber(-1));
+        }
+
         [TestCase(10, 3)]
         [TestCase(5, 0)]
         [TestCase(0, 0)]

@@ -560,6 +560,81 @@ namespace EasyEplanner.Tests
             });
         }
 
+        [Test]
+        public void Check_DuringDescriptionsLoading_DoesNotLogErrors()
+        {
+            var logMessages = InitLogMock();
+            var parameter = CreateAggregateOperationParameter();
+            parameter.SetNewValue("3");
+
+            var manager = TechObjectManager.GetInstance();
+            manager.BeginDescriptionsLoading();
+            try
+            {
+                parameter.Check();
+                Assert.AreEqual(0, logMessages.Count,
+                    "Во время загрузки ошибки проверки не пишутся в лог");
+            }
+            finally
+            {
+                manager.EndDescriptionsLoading();
+            }
+
+            parameter.Check();
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual(1, logMessages.Count);
+                Assert.IsTrue(logMessages[0].Contains(
+                    "может быть установлен только номер существующей операции"));
+            });
+        }
+
+        [Test]
+        public void Check_DuringDescriptionsLoading_ValidValueIsNotLogged()
+        {
+            var logMessages = InitLogMock();
+            var parameter = CreateAggregateOperationParameter();
+            parameter.SetNewValue("2");
+
+            var manager = TechObjectManager.GetInstance();
+            manager.BeginDescriptionsLoading();
+            try
+            {
+                parameter.Check();
+            }
+            finally
+            {
+                manager.EndDescriptionsLoading();
+            }
+
+            parameter.Check();
+
+            Assert.AreEqual(0, logMessages.Count);
+        }
+
+        private static List<string> InitLogMock()
+        {
+            var logMessages = new List<string>();
+            var logMock = new Mock<EasyEPlanner.ILog>();
+            logMock.Setup(l => l.AddMessage(It.IsAny<string>()))
+                .Callback<string>(msg => logMessages.Add(msg));
+            EasyEPlanner.Logs.Init(logMock.Object);
+            return logMessages;
+        }
+
+        private ActiveAggregateParameter
+            CreateAggregateOperationParameter()
+        {
+            var parameter = new ActiveAggregateParameter("LuaName", "Name",
+                stub, new List<BaseParameter.DisplayObject>
+                {
+                    BaseParameter.DisplayObject.Operation
+                });
+            SetUpAggregateParameterWithDifferentOwnerOperations(parameter);
+            return parameter;
+        }
+
         [TestCase("1", BaseParameter.ValueType.Number)]
         [TestCase("200", BaseParameter.ValueType.Number)]
         [TestCase("-300", BaseParameter.ValueType.Number)]

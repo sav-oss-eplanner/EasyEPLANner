@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace EasyEPlanner
@@ -21,7 +22,6 @@ namespace EasyEPlanner
         public ProjectHealthChecker()
         {
             projectManager = ProjectManager.GetInstance();
-            eProjectManager = EProjectManager.GetInstance();
         }
 
         public string Check()
@@ -185,13 +185,29 @@ namespace EasyEPlanner
         /// <returns>Путь к рабочему каталогу с проектом</returns>
         private string GetWorkingDirectory()
         {
-            string result;
+            if (projectManager.IsStandalone)
+            {
+                return ProjectContextHolder.Current?.ProjectFolderPath
+                    ?? string.Empty;
+            }
 
-            string projName = eProjectManager.GetModifyingCurrentProjectName();
+            return GetEplanWorkingDirectory();
+        }
+
+        /// <summary>
+        /// Рабочий каталог проекта в EPLAN (по имени проекта из EPLAN).
+        /// </summary>
+        /// <remarks>
+        /// Отдельный не встраиваемый метод: обращение к EProjectManager
+        /// загружает сборки EPLAN API, которых в standalone нет.
+        /// </remarks>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private string GetEplanWorkingDirectory()
+        {
+            string projName = EProjectManager.GetInstance()
+                .GetModifyingCurrentProjectName();
             string directory = projectManager.GetPtusaProjectsPath(projName);
-            result = Path.Combine(directory, projName);
-
-            return result;
+            return Path.Combine(directory, projName);
         }
         
         /// <summary>
@@ -212,6 +228,5 @@ namespace EasyEPlanner
         private readonly string connectCommandsChar = "&";
         private readonly string cmdFileName = "cmd.exe";
         private ProjectManager projectManager;
-        private EProjectManager eProjectManager;
     }
 }
