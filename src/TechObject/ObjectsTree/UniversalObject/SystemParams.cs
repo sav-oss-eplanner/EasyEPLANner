@@ -133,11 +133,12 @@ namespace TechObject
                 string newNameLua = newParam.LuaName;
 
                 var newPar = new SystemParam(GetIdx, newName, 0,
-                    newMeter, newNameLua);
-                if (double.TryParse(newValueStr, NumberStyles.Float,
-                    CultureInfo.CurrentCulture, out double numericValue) ||
-                    double.TryParse(newValueStr, NumberStyles.Float,
-                    CultureInfo.InvariantCulture, out numericValue))
+                    newMeter, newNameLua, newParam.LuaValueType);
+                if (newParam.LuaValueType != "string" &&
+                    (double.TryParse(newValueStr, NumberStyles.Float,
+                        CultureInfo.CurrentCulture, out double numericValue) ||
+                     double.TryParse(newValueStr, NumberStyles.Float,
+                        CultureInfo.InvariantCulture, out numericValue)))
                 {
                     newPar.Value.SetValue(numericValue);
                 }
@@ -182,10 +183,10 @@ namespace TechObject
         }
 
         public SystemParam AddUnknownParameter(string luaName, string value,
-            SystemParams baseParameters = null)
+            SystemParams baseParameters = null, string luaValueType = null)
         {
             var parameter = new SystemParam(GetIdx, luaName, 0,
-                string.Empty, luaName);
+                string.Empty, luaName, luaValueType);
             parameter.Value.SetValue(value ?? string.Empty);
             AddParam(parameter);
             SortUnknownParameters(baseParameters);

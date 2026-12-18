@@ -100,6 +100,48 @@ namespace Tests.TechObject
                 savedLua);
         }
 
+        [TestCase("001")]
+        [TestCase("1.00")]
+        [TestCase("1e3")]
+        public void AddUnknownParameter_NumericLookingLuaString_PreservesStringAndLexicalValue(
+            string value)
+        {
+            var systemParams = new SystemParams();
+            systemParams.AddUnknownParameter("LEGACY_PARAMETER", value,
+                null, "string");
+
+            var cloned = systemParams.Clone();
+            string savedLua = cloned.SaveAsLuaTable(string.Empty);
+
+            Assert.AreEqual(value, cloned.GetParamByLuaName(
+                "LEGACY_PARAMETER").Value.Value);
+            StringAssert.Contains($"value = \"{value}\",", savedLua);
+        }
+
+        [Test]
+        public void AddUnknownParameter_LuaNumber_PreservesNumericType()
+        {
+            var systemParams = new SystemParams();
+            systemParams.AddUnknownParameter("LEGACY_PARAMETER", "1.00",
+                null, "number");
+
+            string savedLua = systemParams.SaveAsLuaTable(string.Empty);
+
+            StringAssert.Contains("value = 1.00,", savedLua);
+        }
+
+        [Test]
+        public void AddUnknownParameter_LuaBoolean_PreservesBooleanType()
+        {
+            var systemParams = new SystemParams();
+            systemParams.AddUnknownParameter("LEGACY_PARAMETER", "true",
+                null, "boolean");
+
+            string savedLua = systemParams.SaveAsLuaTable(string.Empty);
+
+            StringAssert.Contains("value = true,", savedLua);
+        }
+
         [Test]
         public void SortUnknownParameters_AlphabeticallyAfterBaseParameters()
         {

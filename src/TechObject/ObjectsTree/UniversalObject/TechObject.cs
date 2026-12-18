@@ -510,7 +510,8 @@ namespace TechObject
         /// </summary>
         /// <param name="luaName">Lua-имя параметра</param>
         /// <param name="value">Значение параметра</param>
-        public void SetSystemParameter(string luaName, string value)
+        public void SetSystemParameter(string luaName, string value,
+            string luaValueType = null)
         {
             var foundParam = systemParams.GetParam(luaName);
             if (foundParam != null)
@@ -521,7 +522,7 @@ namespace TechObject
 
             bool hasSystemParameters = systemParams.Count > 0;
             systemParams.AddUnknownParameter(luaName, value,
-                baseTechObject?.SystemParams);
+                baseTechObject?.SystemParams, luaValueType);
             if (!hasSystemParameters)
             {
                 SetItems();
