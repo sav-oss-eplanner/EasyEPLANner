@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using EasyEPlanner;
+using Moq;
 using TechObject;
 using NUnit.Framework;
 
@@ -383,6 +385,31 @@ namespace TechObjectTests
                 Assert.AreEqual(2, obj2.TechNumber);
                 Assert.AreNotEqual(obj1.TechNumber, obj2.TechNumber);
             });
+        }
+
+        [Test]
+        public void SaveAsLuaTable_LogsUnknownSystemParametersOnEverySave()
+        {
+            Tank.SetSystemParameter("LEGACY_PARAMETER", "12");
+            var log = new Mock<ILog>();
+            Logs.Init(log.Object);
+
+            try
+            {
+                techObjectManager.SaveAsLuaTable(string.Empty);
+                techObjectManager.SaveAsLuaTable(string.Empty);
+
+                string expectedWarning = $"{Tank.DisplayText[0]}: " +
+                    "системный параметр 'LEGACY_PARAMETER' отсутствует в " +
+                    "описании базовых объектов. Значение параметра будет " +
+                    "сохранено;\n";
+                log.Verify(x => x.AddMessage(expectedWarning),
+                    Times.Exactly(2));
+            }
+            finally
+            {
+                Logs.Init(null);
+            }
         }
 
         [Test]

@@ -238,6 +238,8 @@ namespace TechObject
         /// <returns>Описание в виде таблицы Lua.</returns>
         public string SaveAsLuaTable(string prefix)
         {
+            LogUnknownSystemParameters();
+
             var res = new StringBuilder();
 
             GenericTechObjects.ForEach(obj => obj.Update());
@@ -279,6 +281,15 @@ namespace TechObject
             }
 
             return res.ToString();
+        }
+
+        private void LogUnknownSystemParameters()
+        {
+            foreach (TechObject techObject in GenericTechObjects
+                .Cast<TechObject>().Concat(TechObjects))
+            {
+                techObject.LogUnknownSystemParameters();
+            }
         }
 
         /// <summary>
