@@ -355,8 +355,8 @@ namespace InterprojectExchange
             this.modeComboBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.modeComboBox.FormattingEnabled = true;
             this.modeComboBox.Items.AddRange(new object[] {
-            "Источник >> Приемник",
-            "Приемник >> Источник"});
+            "Server >> Client",
+            "Client >> Server"});
             this.modeComboBox.Location = new System.Drawing.Point(63, 3);
             this.modeComboBox.MaxDropDownItems = 2;
             this.modeComboBox.Name = "modeComboBox";
