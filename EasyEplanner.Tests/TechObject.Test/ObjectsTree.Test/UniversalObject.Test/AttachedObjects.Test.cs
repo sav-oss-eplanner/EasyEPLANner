@@ -182,6 +182,52 @@ namespace TechObjectTests
         }
 
         [Test]
+        public void SetNewValue_ObjectGroup_SortsByObjectNumber()
+        {
+            var techObjectManagerMock = new Mock<ITechObjectManager>();
+
+            var baseTechObject = new BaseTechObject()
+            {
+                S88Level = (int)BaseTechObjectManager.ObjectType.Unit,
+                EplanName = "tank",
+            };
+
+            var tank1 = new TechObject.TechObject("Танк", GetN => 1, 1, 2, "TANK", -1, "TANK", "", baseTechObject);
+            var tank2 = new TechObject.TechObject("Танк", GetN => 2, 2, 2, "TANK", -1, "TANK", "", baseTechObject);
+            var tank3 = new TechObject.TechObject("Танк", GetN => 3, 3, 2, "TANK", -1, "TANK", "", baseTechObject);
+
+            techObjectManagerMock.Setup(m => m.GetTObject(1)).Returns(tank1);
+            techObjectManagerMock.Setup(m => m.GetTObject(2)).Returns(tank2);
+            techObjectManagerMock.Setup(m => m.GetTObject(3)).Returns(tank3);
+
+            var tanksGroup = new AttachedObjects(string.Empty, null,
+                new AttachedWithoutInitStrategy("Группа танков", "tanks",
+                    new List<BaseTechObjectManager.ObjectType>()
+                    {
+                        BaseTechObjectManager.ObjectType.Unit
+                    }));
+
+            var baseStrategyTechObjectManager = typeof(BaseStrategy).GetField("techObjectManager",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            baseStrategyTechObjectManager.SetValue(tanksGroup.WorkStrategy,
+                techObjectManagerMock.Object);
+
+            Assert.Multiple(() =>
+            {
+                tanksGroup.SetNewValue("3 1 2");
+                Assert.AreEqual("1 2 3", tanksGroup.Value);
+
+                // Танки добавляются в группу по одному в произвольном порядке.
+                tanksGroup.SetNewValue("3");
+                tanksGroup.SetNewValue("3 1");
+                Assert.AreEqual("1 3", tanksGroup.Value);
+
+                tanksGroup.SetNewValue("1 3 2");
+                Assert.AreEqual("1 2 3", tanksGroup.Value);
+            });
+        }
+
+        [Test]
         public void AttachedObjectsAbilities()
         {
             var attachedObj = new AttachedObjects("", null, new AttachedWithoutInitStrategy("", "", null));
