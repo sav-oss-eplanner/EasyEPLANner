@@ -14,6 +14,7 @@ namespace Tests.EplanDevices
 
         [TestCase("", DeviceSubType.DEV_CONV_AO2)]
         [TestCase("DEV_CONV_AO2", DeviceSubType.DEV_CONV_AO2)]
+        [TestCase("DEV_CONV_AI1", DeviceSubType.DEV_CONV_AI1)]
         [TestCase("INCORECT", DeviceSubType.NONE)]
         public void SetSubType(string subtypestring, DeviceSubType expectedSubType)
         {
@@ -57,6 +58,21 @@ namespace Tests.EplanDevices
             }, properties);
         }
 
+        [Test]
+        public void GetDevicePropertiesForAiConverter()
+        {
+            var dev = GetEY();
+            dev.SetSubType(nameof(DeviceSubType.DEV_CONV_AI1));
+
+            CollectionAssert.AreEqual(new Dictionary<ITag, int>() {
+                { Tag.ST, 1 },
+                { Tag.V, 1 },
+                { Tag.CH, 1 },
+            }, dev.GetDeviceProperties(dev.DeviceType, dev.DeviceSubType));
+            Assert.AreEqual(1, dev.Channels.Count);
+            Assert.AreEqual(nameof(DeviceSubType.DEV_CONV_AI1),
+                dev.GetDeviceSubTypeStr(dev.DeviceType, dev.DeviceSubType));
+        }
 
         private static IODevice GetEY() =>  new EY("OBJ1EY1", "+OBJ1-EY1", "descr", 1, "OBJ", 1, "");
     }

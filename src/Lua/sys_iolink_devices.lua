@@ -77,6 +77,7 @@ local iolink_devices =
     { articleName = "PXC.1362792", sizeIn = 9, sizeOut = 3.5 },
     -- EY
     { articleName = "IFM.DP1213", sizeIn = 0.5, sizeOut = 2 },
+    { articleName = "IFM.DP2200", sizeIn = 2, sizeOut = 0 },
 }
 
 return iolink_devices

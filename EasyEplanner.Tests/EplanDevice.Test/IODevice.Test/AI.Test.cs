@@ -325,6 +325,39 @@ namespace Tests.EplanDevices
             };
         }
 
+        [Test]
+        public void AiEySubtype_UsesEyTerminalBinding()
+        {
+            var device = new AI("TANK1AI1", "+TANK1-AI1", "Test device", 1, "TANK", 1);
+            device.SetSubType(nameof(DeviceSubType.AI_EY));
+
+            Assert.AreEqual(DeviceSubType.AI_EY, device.DeviceSubType);
+            Assert.AreEqual(nameof(DeviceSubType.AI_EY),
+                device.GetDeviceSubTypeStr(device.DeviceType, device.DeviceSubType));
+            Assert.AreEqual(1, device.Channels.Count);
+            Assert.IsTrue(device.Parameters.ContainsKey(IODevice.Parameter.P_MIN_V));
+            Assert.IsTrue(device.Parameters.ContainsKey(IODevice.Parameter.P_MAX_V));
+            Assert.IsTrue(device.Parameters.ContainsKey(IODevice.Parameter.P_ERR));
+            CollectionAssert.AreEquivalent(
+                new ITag[]
+                {
+                    IODevice.Tag.M,
+                    IODevice.Tag.ST,
+                    IODevice.Parameter.P_MIN_V,
+                    IODevice.Parameter.P_MAX_V,
+                    IODevice.Parameter.P_ERR,
+                    IODevice.Tag.V,
+                },
+                device.GetDeviceProperties(device.DeviceType, device.DeviceSubType).Keys);
+            Assert.IsTrue(device.RuntimeParameters.ContainsKey(IODevice.RuntimeParameter.R_EY_NUMBER.Name));
+            Assert.IsTrue(device.Properties.ContainsKey(IODevice.Property.TERMINAL));
+
+            device.SetupTerminal("OBJ1EY1", string.Empty, 1);
+
+            Assert.AreEqual("OBJ1EY1", device.Properties[IODevice.Property.TERMINAL]);
+            Assert.AreEqual(1, device.RuntimeParameters[IODevice.RuntimeParameter.R_EY_NUMBER.Name]);
+        }
+
         /// <summary>
         /// Генератор AI устройств
         /// </summary>

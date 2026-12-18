@@ -115,6 +115,7 @@ local subtype_channels =
     -- AI
     AI = { AI = 1, },
     AI_VIRT = { AI = 1 },
+    AI_EY = { AI = 1, },
 
     -- AO
     AO = { AO = 1, },
@@ -157,6 +158,7 @@ local subtype_channels =
 
     -- EY
     DEV_CONV_AO2 = { AI = 1, AO = 2, },
+    DEV_CONV_AI1 = { AI = 1, },
 
     -- Y
     DEV_VTUG_8 = { DO = 8, },
