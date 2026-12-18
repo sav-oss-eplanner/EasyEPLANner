@@ -105,6 +105,18 @@ namespace EasyEplanner.Tests
             }
         }
 
+        [TestCase("opened_upper_seat_v")]
+        [TestCase("opened_lower_seat_v")]
+        public void SeatActions_IOLinkSingleSeatValveSubtypeIsAllowed(string luaName)
+        {
+            var step = new Step(string.Empty, null, RUN);
+            var action = step.GetActions.First(a => a.LuaName == luaName);
+
+            action.GetDisplayObjects(out _, out var deviceSubTypes, out _);
+
+            CollectionAssert.Contains(deviceSubTypes, DeviceSubType.V_IOLINK_DO1_DI2);
+        }
+
         private static object[] CheckActionsSequenceByLuaNameTestSource()
         {
             var checkedDevices = "checked_devices";
@@ -483,6 +495,7 @@ namespace EasyEplanner.Tests
                 EplanDevice.DeviceSubType.V_MIXPROOF,
                 EplanDevice.DeviceSubType.V_AS_MIXPROOF,
                 EplanDevice.DeviceSubType.V_IOLINK_MIXPROOF,
+                EplanDevice.DeviceSubType.V_IOLINK_DO1_DI2,
                 EplanDevice.DeviceSubType.V_IOL_TERMINAL_MIXPROOF_DO3,
                 EplanDevice.DeviceSubType.V_VIRT,
                 EplanDevice.DeviceSubType.DO,
@@ -493,6 +506,7 @@ namespace EasyEplanner.Tests
                 EplanDevice.DeviceSubType.V_MIXPROOF,
                 EplanDevice.DeviceSubType.V_AS_MIXPROOF,
                 EplanDevice.DeviceSubType.V_IOLINK_MIXPROOF,
+                EplanDevice.DeviceSubType.V_IOLINK_DO1_DI2,
                 EplanDevice.DeviceSubType.V_MINI_FLUSHING,
                 EplanDevice.DeviceSubType.V_IOL_TERMINAL_MIXPROOF_DO3,
                 EplanDevice.DeviceSubType.V_VIRT,
