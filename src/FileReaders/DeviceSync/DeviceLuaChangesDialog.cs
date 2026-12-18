@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 
-namespace EasyEPlanner
+namespace FileReaders.DeviceSync
 {
     /// <summary>
     /// Диалог отличий устройств main.io.lua от функций на ФСА.

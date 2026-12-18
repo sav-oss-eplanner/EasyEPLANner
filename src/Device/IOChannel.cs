@@ -101,7 +101,7 @@ namespace EplanDevice
             /// Строка сохраняется всегда, даже если канал не привязан
             /// (пустой, "заглушка") — это сохраняет позиционный порядок
             /// каналов устройства, по которому они сопоставляются при
-            /// последующей загрузке (см. LuaMainIoLoader.LoadDeviceChannels).
+            /// последующей загрузке (см. FileReaders.LuaMainIoLoader.LoadDeviceChannels).
             /// </summary>
             /// <param name="prefix">Префикс (для выравнивания).</param>
             public string SaveAsLuaTable(string prefix)

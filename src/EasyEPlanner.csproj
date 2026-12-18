@@ -526,13 +526,13 @@
     <Compile Include="Configuration\ProjectConfiguration.cs" />
     <Compile Include="Configuration\StandaloneProjectConfiguration.cs" />
     <Compile Include="FileSavers\ProjectDescriptionSaver.cs" />
-    <Compile Include="FileSavers\LuaMainIoLoader.cs" />
-    <Compile Include="FileSavers\DeviceLuaSnapshot.cs" />
-    <Compile Include="FileSavers\DeviceLuaChange.cs" />
-    <Compile Include="FileSavers\DeviceLuaChangeComparer.cs" />
-    <Compile Include="FileSavers\DeviceLuaChangeApplier.cs" />
-    <Compile Include="FileSavers\DeviceLuaFsaSynchronizer.cs" />
-    <Compile Include="FileSavers\DeviceLuaChangesDialog.cs">
+    <Compile Include="FileReaders\LuaMainIoLoader.cs" />
+    <Compile Include="FileReaders\DeviceSync\DeviceLuaSnapshot.cs" />
+    <Compile Include="FileReaders\DeviceSync\DeviceLuaChange.cs" />
+    <Compile Include="FileReaders\DeviceSync\DeviceLuaChangeComparer.cs" />
+    <Compile Include="FileReaders\DeviceSync\DeviceLuaChangeApplier.cs" />
+    <Compile Include="FileReaders\DeviceSync\DeviceLuaFsaSynchronizer.cs" />
+    <Compile Include="FileReaders\DeviceSync\DeviceLuaChangesDialog.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="ProjectImportICP\SetupDevicesNames.cs">

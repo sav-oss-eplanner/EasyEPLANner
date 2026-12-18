@@ -1,4 +1,6 @@
 using EasyEPlanner;
+using FileReaders.DeviceSync;
+using IO;
 using EplanDevice;
 using Moq;
 using NUnit.Framework;

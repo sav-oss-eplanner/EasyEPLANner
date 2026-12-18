@@ -1,4 +1,4 @@
-namespace EasyEPlanner
+namespace FileReaders.DeviceSync
 {
     public enum DeviceLuaChangeKind
     {

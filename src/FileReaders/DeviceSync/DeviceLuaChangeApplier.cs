@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace EasyEPlanner
+namespace FileReaders.DeviceSync
 {
     /// <summary>
     /// Запись принятых изменений из main.io.lua на ФСА и в память.

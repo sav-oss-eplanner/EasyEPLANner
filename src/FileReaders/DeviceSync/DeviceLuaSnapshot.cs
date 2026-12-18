@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace EasyEPlanner
+namespace FileReaders.DeviceSync
 {
     /// <summary>
     /// Слепок устройства из main.io.lua (без записи в менеджеры).

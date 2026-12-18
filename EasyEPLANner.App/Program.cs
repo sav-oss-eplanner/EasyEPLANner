@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using EasyEPlanner;
+using FileReaders;
 using EasyEPlanner.Binding.View;
 using EasyEPlanner.Devices.View;
 using EasyEPlanner.ModbusExchange.View;

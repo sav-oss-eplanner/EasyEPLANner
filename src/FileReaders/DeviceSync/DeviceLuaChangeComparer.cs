@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace EasyEPlanner
+namespace FileReaders.DeviceSync
 {
     /// <summary>
     /// Сравнение устройств ФСА со слепком main.io.lua.

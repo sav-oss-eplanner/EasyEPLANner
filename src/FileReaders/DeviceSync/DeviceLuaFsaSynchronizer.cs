@@ -5,7 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Windows.Forms;
 
-namespace EasyEPlanner
+namespace FileReaders.DeviceSync
 {
     /// <summary>
     /// Сверка main.io.lua с устройствами ФСА при открытии проекта в EPLAN.

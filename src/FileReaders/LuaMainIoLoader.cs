@@ -1,5 +1,7 @@
+using EasyEPlanner;
 using EplanDevice;
 using IO;
+using FileReaders.DeviceSync;
 using LuaInterface;
 using StaticHelper;
 using System;
@@ -11,7 +13,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace EasyEPlanner
+namespace FileReaders
 {
     /// <summary>
     /// Загрузка узлов и устройств из main.io.lua в IOManager и DeviceManager
