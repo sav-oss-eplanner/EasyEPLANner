@@ -150,6 +150,15 @@ namespace Tests.EplanDevices
             Assert.AreEqual(parametersSequence, actualParametersSequence);
         }
 
+        [Test]
+        public void Parameters_VirtualDI_DefaultPdtIsZero()
+        {
+            var device = GetRandomDIDevice();
+            device.SetSubType(DI_VIRT);
+
+            Assert.AreEqual(0, device.Parameters[IODevice.Parameter.P_DT]);
+        }
+
         /// <summary>
         /// 1 - Параметры в том порядке, который нужен
         /// 2 - Подтип устройства
