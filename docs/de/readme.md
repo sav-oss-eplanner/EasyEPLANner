@@ -8,7 +8,7 @@ Wir arbeiten am Projekt und lösen verschiedene mit der Entwicklung des Projekts
 
 [EPLAN Electric P8](https://www.eplan-software.com/solutions/eplan-electric-p8/) ist eine CAE-Lösung zur Projektierung, Dokumentation und Verwaltung von elektrotechnischen Automatisierungsprojekten.
 
-[EPLAN API Help](https://www.eplan.help/de-de/Infoportal/Content/api/2023/index.html) - Beschreibung und Beispiele zur Verwendung der EPLAN API.
+[EPLAN API Help](https://www.eplan.help/en-us/Infoportal/Content/api/2.9/index.html) - Beschreibung und Beispiele zur Verwendung der EPLAN API (Version 2.9, die vom Add-In verwendet wird; nur auf Englisch verfügbar).
 
 Beispiele für die EPLAN Electric P8 Automatisierung in der Programmiersprache C# finden Sie hier -
 [Suplanus](https://github.com/Suplanus)
@@ -37,10 +37,32 @@ oder, wenn Sie geklont werden, ohne die Untermodule zu initialisieren und zu akt
 git submodule update --init --recursive
 ```
 
-Herzlichen Glückwunsch, Sie können jetzt diese Lösung erstellen (_wenn Sie die EPLAN P8 Anwendung haben_).
+Zum Erstellen der Lösung benötigen Sie:
+
+1. Windows mit Visual Studio 2022 oder Build Tools for Visual Studio 2022 (MSBuild), .NET Framework 4.7.2 Developer Pack, NuGet CLI und .NET SDK (für die Tests).
+2. Die EPLAN API-Bibliotheken (`Eplan.EplApi.*.dll`) von EPLAN Electric P8 2.9. Sie sind auf einem Rechner mit installiertem EPLAN vorhanden. Ohne EPLAN kopieren Sie sie vor dem Erstellen nach `src/bin/<Konfiguration>` und `submodule/EplanIdleTimeModule/EplanIdleTimeModule/bin/<Konfiguration>`, wie es die CI tut.
+
+Lösung erstellen (Konfiguration `Debug`, `Release` oder `ReleaseSigned`):
+
+```bash
+nuget restore src/EasyEPlanner.sln
+msbuild /m /p:Configuration=Release src/EasyEPlanner.sln
+```
+
+Unit-Tests nach dem Erstellen ausführen:
+
+```bash
+cd EasyEplanner.Tests
+dotnet test --no-build --configuration Release
+```
+
+Details zum Erstellen, Signieren und Debuggen des Add-Ins finden Sie in der [Entwicklerdokumentation](../developer_manual/ReadMe.md#3-Сборка-проекта-и-подписывание-библиотек-ключом-EPLAN) (auf Russisch).
 
 ### Benutzerdokumentation
 Die neueste Version der Benutzerdokumentation für das Projekt finden Sie [hier](../user_manual/ReadMe.md).
+
+### Entwicklerdokumentation
+Die neueste Version der Entwicklerdokumentation finden Sie [hier](../developer_manual/ReadMe.md) (auf Russisch).
 
 ### Beitrag
 Wenn Sie zur Entwicklung unseres Projekts beitragen möchten, lesen Sie vor dem Beginn [wie man es am besten machen kann](../contributing.md).

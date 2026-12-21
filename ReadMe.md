@@ -1,13 +1,13 @@
 
 # EasyEPLANner - Open Source
 
-[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=savushkin-r-d_EasyEPLANner&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=savushkin-r-d_EasyEPLANner)
-[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=savushkin-r-d_EasyEPLANner&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=savushkin-r-d_EasyEPLANner)
-[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=savushkin-r-d_EasyEPLANner&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=savushkin-r-d_EasyEPLANner)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=sav-oss-eplanner_EasyEPLANner&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=sav-oss-eplanner_EasyEPLANner)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=sav-oss-eplanner_EasyEPLANner&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=sav-oss-eplanner_EasyEPLANner)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=sav-oss-eplanner_EasyEPLANner&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=sav-oss-eplanner_EasyEPLANner)
 
-[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=savushkin-r-d_EasyEPLANner&metric=bugs)](https://sonarcloud.io/summary/new_code?id=savushkin-r-d_EasyEPLANner)
-[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=savushkin-r-d_EasyEPLANner&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=savushkin-r-d_EasyEPLANner)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=savushkin-r-d_EasyEPLANner&metric=coverage)](https://sonarcloud.io/summary/new_code?id=savushkin-r-d_EasyEPLANner)
+[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=sav-oss-eplanner_EasyEPLANner&metric=bugs)](https://sonarcloud.io/summary/new_code?id=sav-oss-eplanner_EasyEPLANner)
+[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=sav-oss-eplanner_EasyEPLANner&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=sav-oss-eplanner_EasyEPLANner)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=sav-oss-eplanner_EasyEPLANner&metric=coverage)](https://sonarcloud.io/summary/new_code?id=sav-oss-eplanner_EasyEPLANner)
 
 **Русский вариант находится [здесь](docs/ru/readme.md). Deutsche Readme ist [hier](docs/de/readme.md).**
 
@@ -20,7 +20,7 @@ We are working on the project and solving various issues related to the developm
 
 [EPLAN Electric P8](https://www.eplan-software.com/solutions/eplan-electric-p8/) is a modular and scalable solution for electrical design, automatic design and working documentation.
 
-[EPLAN API Help](https://www.eplan.help/en-us/Infoportal/Content/api/2023/index.html) - Description and examples of how to use the EPLAN API.
+[EPLAN API Help](https://www.eplan.help/en-us/Infoportal/Content/api/2.9/index.html) - Description and examples of how to use the EPLAN API (version 2.9 used by the add-in).
 
 Examples for EPLAN Electric P8 automation in the C# programming language can be found at
 [Suplanus](https://github.com/Suplanus)
@@ -49,7 +49,26 @@ or, if you are cloned without initializing and updating submodules, try next:
 git submodule update --init --recursive
 ```
 
-Congratulations, now you can build our solution (_if you have a EPLAN P8 app_).
+To build the solution you need:
+
+1. Windows with Visual Studio 2022 or Build Tools for Visual Studio 2022 (MSBuild), .NET Framework 4.7.2 Developer Pack, NuGet CLI and .NET SDK (to run tests).
+2. EPLAN API libraries (`Eplan.EplApi.*.dll`) of EPLAN Electric P8 2.9. They are available on a computer with EPLAN installed. Without EPLAN, copy them to `src/bin/<Configuration>` and `submodule/EplanIdleTimeModule/EplanIdleTimeModule/bin/<Configuration>` before building, as CI does.
+
+Build the solution (configuration `Debug`, `Release` or `ReleaseSigned`):
+
+```bash
+nuget restore src/EasyEPlanner.sln
+msbuild /m /p:Configuration=Release src/EasyEPlanner.sln
+```
+
+Run unit tests after the build:
+
+```bash
+cd EasyEplanner.Tests
+dotnet test --no-build --configuration Release
+```
+
+Details about building, signing and debugging the add-in are in the [developer documentation](docs/developer_manual/ReadMe.md#3-Сборка-проекта-и-подписывание-библиотек-ключом-EPLAN).
 
 ### User documentation
 You can find the latest version of user documentation for the project [here](docs/user_manual/ReadMe.md).

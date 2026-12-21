@@ -8,7 +8,7 @@
 
 [EPLAN Electric P8](https://www.eplan-software.com/solutions/eplan-electric-p8/) — модульное и масштабируемое решение для электротехнического проектирования, автоматического создания проектной и рабочей документации.
 
-[EPLAN API Help](https://www.eplan.help/en-us/Infoportal/Content/api/2023/index.html) — описание и примеры использования API EPLAN.
+[EPLAN API Help](https://www.eplan.help/en-us/Infoportal/Content/api/2.9/index.html) — описание и примеры использования API EPLAN (версия 2.9, которая используется надстройкой).
 
 Примеры по автоматизации EPLAN Electric P8 на языке программирования C# можно найти у
 [Suplanus](https://github.com/Suplanus).
@@ -37,11 +37,34 @@ git clone --recurse-submodules https://github.com/sav-oss-eplanner/EasyEPLANner.
 git submodule update --init --recursive
 ```
 
-Поздравляем, теперь вы можете собрать это решение (_если у вас есть приложение EPLAN P8_).
+Для сборки решения нужны:
+
+1. Windows с Visual Studio 2022 или Build Tools for Visual Studio 2022 (MSBuild), .NET Framework 4.7.2 Developer Pack, NuGet CLI и .NET SDK (для запуска тестов).
+2. Библиотеки EPLAN API (`Eplan.EplApi.*.dll`) из EPLAN Electric P8 2.9. Они есть на компьютере с установленным EPLAN. Без EPLAN их нужно скопировать перед сборкой в `src/bin/<Конфигурация>` и `submodule/EplanIdleTimeModule/EplanIdleTimeModule/bin/<Конфигурация>`, как это делает CI.
+
+Сборка решения (конфигурация `Debug`, `Release` или `ReleaseSigned`):
+
+```bash
+nuget restore src/EasyEPlanner.sln
+msbuild /m /p:Configuration=Release src/EasyEPlanner.sln
+```
+
+Запуск юнит-тестов после сборки:
+
+```bash
+cd EasyEplanner.Tests
+dotnet test --no-build --configuration Release
+```
+
+Подробнее о сборке, подписи и отладке надстройки - в [документации разработчика](../developer_manual/ReadMe.md#3-Сборка-проекта-и-подписывание-библиотек-ключом-EPLAN).
 
 ### Пользовательская документация
 
 По [этой](../user_manual/ReadMe.md) ссылке вы можете найти последнюю версию пользовательской документации к проекту.
+
+### Документация разработчика
+
+По [этой](../developer_manual/ReadMe.md) ссылке вы можете найти последнюю версию документации для разработчиков.
 
 ### Содействие (Contributing)
 
