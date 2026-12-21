@@ -222,10 +222,19 @@ namespace EasyEPlanner
 
                 string error;
                 // Зависимости с Eplan API, тесты падают...
-                (deviceManager as DeviceManager).AddDeviceAndEFunction(name, description,
-                    subType, parameters, runtimeParameters, properties,
-                    deviceLocation, function, out error, articleName,
-                    iolConfProperties);
+                (deviceManager as DeviceManager).AddDeviceAndEFunction(
+                    new DeviceManager.DeviceAddRequest
+                    {
+                        DeviceName = name,
+                        Description = description,
+                        SubType = subType,
+                        Parameters = parameters,
+                        RuntimeParameters = runtimeParameters,
+                        Properties = properties,
+                        Location = deviceLocation,
+                        ArticleName = articleName,
+                        IolConfProperties = iolConfProperties,
+                    }, function, out error);
 
                 if (error != "")
                 {

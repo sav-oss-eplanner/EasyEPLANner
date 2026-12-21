@@ -195,7 +195,10 @@ namespace IO
         [ExcludeFromCodeCoverage]
         private void CheckNodeIP(string name, string IP)
         {
-            if (ProjectConfiguration.GetInstance()?.
+            bool skipRangeCheck =
+                ProjectContextHolder.Current is FileProjectContext;
+            if (!skipRangeCheck &&
+                ProjectConfiguration.GetInstance()?.
                 BelongToRangesIP(IPConverter.ConvertIPStrToLong(IP)) == false)
             {
                 Logs.AddMessage($"IP-адрес узла '{name}' ({IP}) выходит за диапазон ip-адресов проекта;");
@@ -339,6 +342,19 @@ namespace IO
         /// </summary>
         public string Check()
         {
+            return Check(null);
+        }
+
+        /// <summary>
+        /// Проверка корректного заполнения узлами.
+        /// </summary>
+        /// <param name="configuration">Конфигурация проекта для проверки
+        /// IP-адресов узлов. null — общая конфигурация.</param>
+        public string Check(IProjectConfiguration configuration)
+        {
+            var projectConfiguration = configuration ??
+                ProjectConfiguration.GetInstance();
+
             var str = "";
 
             foreach (var node in iONodes)
@@ -358,10 +374,8 @@ namespace IO
 
             str += CheckDisabledNtypes();
 
-            long startingIP = ProjectConfiguration
-                .GetInstance().StartingIPInterval;
-            long endingIP = ProjectConfiguration.GetInstance()
-                .EndingIPInterval;
+            long startingIP = projectConfiguration.StartingIPInterval;
+            long endingIP = projectConfiguration.EndingIPInterval;
             if (startingIP != 0 && endingIP != 0)
             {
                 str += CheckIONodesIPRange(startingIP, endingIP);

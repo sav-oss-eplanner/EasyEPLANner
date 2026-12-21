@@ -1,5 +1,6 @@
 using EplanDevice;
 using IO;
+using FileReaders.DeviceSync;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -14,6 +15,7 @@ using System.Text;
 using EasyEPlanner.PxcIolinkConfiguration.Interfaces;
 using StaticHelper;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using PInvoke;
 using Editor;
 
@@ -74,6 +76,7 @@ namespace EasyEPlanner
         /// <summary>
         /// Считывание описания.
         /// </summary>
+        [ExcludeFromCodeCoverage]
         public int LoadDescription(out string errStr,
             string projectName, bool loadFromLua)
         {
@@ -109,6 +112,16 @@ namespace EasyEPlanner
                 }
                 oProgress.EndPart();
 
+                if (loadFromLua)
+                {
+                    oProgress.BeginPart(5, "Сверка устройств с main.io.lua");
+                    DeviceLuaFsaSynchronizer.TryApplyFromProjectFolder(
+                        deviceManager,
+                        ProjectContextHolder.Current?.ProjectFolderPath,
+                        () => projectConfiguration.SynchronizeDevices());
+                    oProgress.EndPart();
+                }
+
                 oProgress.BeginPart(25, "Считывание привязки устройств");
                 projectConfiguration.ReadBinding();
                 oProgress.EndPart();
@@ -124,15 +137,23 @@ namespace EasyEPlanner
                         out string mainObjectsErrors, projectName, 
                         $"\\{ProjectDescriptionSaver.MainTechObjectsFileName}");
                     thrownExceptions += mainObjectsErrors;
-                    techObjectManager.LoadDescription(luaStr, projectName);
-                    techObjectManager.GenericTechObjects.ForEach(obj => obj.Update());
+                    techObjectManager.BeginDescriptionsLoading();
+                    try
+                    {
+                        techObjectManager.LoadDescription(luaStr, projectName);
+                        techObjectManager.GenericTechObjects.ForEach(obj => obj.Update());
 
-                    luaStr = string.Empty;
-                    res += LoadDescriptionFromFile(out luaStr,
-                        out string restrictionsErrors, projectName,
-                        $"\\{ProjectDescriptionSaver.MainRestrictionsFileName}");
-                    thrownExceptions += restrictionsErrors;
-                    techObjectManager.LoadRestrictions(luaStr);
+                        luaStr = string.Empty;
+                        res += LoadDescriptionFromFile(out luaStr,
+                            out string restrictionsErrors, projectName,
+                            $"\\{ProjectDescriptionSaver.MainRestrictionsFileName}");
+                        thrownExceptions += restrictionsErrors;
+                        techObjectManager.LoadRestrictions(luaStr);
+                    }
+                    finally
+                    {
+                        techObjectManager.EndDescriptionsLoading();
+                    }
                     oProgress.EndPart();
                 }
                 else
@@ -169,8 +190,21 @@ namespace EasyEPlanner
             int res = 0;
 
             StreamReader sr = null;
-            string path = GetPtusaProjectsPath(projectName) + projectName +
-                fileName;
+            string path;
+            if (ProjectContextHolder.Current != null &&
+                !string.IsNullOrEmpty(
+                    ProjectContextHolder.Current.ProjectFolderPath) &&
+                string.Equals(ProjectContextHolder.Current.ProjectName,
+                    projectName, System.StringComparison.OrdinalIgnoreCase))
+            {
+                path = ProjectContextHolder.Current.ProjectFolderPath +
+                    fileName;
+            }
+            else
+            {
+                path = GetPtusaProjectsPath(projectName) + projectName +
+                    fileName;
+            }
 
             try
             {
@@ -211,6 +245,40 @@ namespace EasyEPlanner
         /// Путь к файлам .lua (к проекту)
         /// </summary>
         /// <returns></returns>
+        /// <summary>
+        /// Первый сконфигурированный каталог с проектами (folder_path)
+        /// без поиска конкретного проекта и без вывода MessageBox.
+        /// Используется, например, как стартовая папка диалога выбора
+        /// проекта в standalone-приложении.
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        public string GetDefaultProjectsRootPath()
+        {
+            try
+            {
+                string path = Path.Combine(OriginalAssemblyPath,
+                    StaticHelper.CommonConst.ConfigFileName);
+                if (!File.Exists(path))
+                    return "";
+
+                PInvoke.IniFile iniFile = new PInvoke.IniFile(path);
+                string configuredPaths = iniFile
+                    .ReadString("path", "folder_path", "")
+                    .Trim().Trim('"');
+                string firstPath = configuredPaths
+                    .Split(';')
+                    .Select(p => p.Trim().Trim('"'))
+                    .FirstOrDefault(p => !string.IsNullOrEmpty(p) &&
+                        Directory.Exists(p));
+
+                return firstPath ?? "";
+            }
+            catch
+            {
+                return "";
+            }
+        }
+
         [ExcludeFromCodeCoverage]
         public string GetPtusaProjectsPath(string projectName)
         {
@@ -249,16 +317,23 @@ namespace EasyEPlanner
                 if (!string.IsNullOrEmpty(projectsFolderArray.FirstOrDefault()))
                     return projectsFolderArray.FirstOrDefault() + '\\';
 
-                MessageBox.Show("Путь к каталогу с проектами не найден.\n" +
-                    "Пожалуйста, проверьте конфигурацию!", "Внимание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!isStandalone)
+                {
+                    MessageBox.Show("Путь к каталогу с проектами не найден.\n" +
+                        "Пожалуйста, проверьте конфигурацию!", "Внимание",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             }
             catch
             {
-                MessageBox.Show("Файл конфигурации не найден - будет создан " +
-                    "новый со стандартным описанием. Пожалуйста, измените " +
-                    "путь к каталогу с проектами, где хранятся Lua файлы!",
-                    "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (!isStandalone)
+                {
+                    MessageBox.Show("Файл конфигурации не найден - будет " +
+                        "создан новый со стандартным описанием. Пожалуйста, " +
+                        "измените путь к каталогу с проектами, где хранятся " +
+                        "Lua файлы!", "Внимание", MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                }
             }
             return "";
         }
@@ -297,6 +372,7 @@ namespace EasyEPlanner
         /// <summary>
         /// Инициализация.
         /// </summary>
+        [ExcludeFromCodeCoverage]
         public void Init()
         {
             CheckLibsAndFiles();
@@ -308,7 +384,221 @@ namespace EasyEPlanner
             deviceManager = DeviceManager.GetInstance();
             projectConfiguration = ProjectConfiguration.GetInstance();
             eProjectManager = EProjectManager.GetInstance();
+            ProjectContextHolder.Current = new EplanProjectContext();
             LoadBaseTechObjectsFromFiles();
+        }
+
+        /// <summary>
+        /// Инициализация для standalone-приложения (без EPLAN).
+        /// </summary>
+        public void InitStandalone(IProjectContext context)
+        {
+            ProjectContextHolder.Current = context;
+            standaloneOriginalAssemblyPath = context?.OriginalAssemblyPath
+                ?? AssemblyPath;
+            isStandalone = true;
+
+            // Editor создаётся лениво в StartEditInHost — его конструктор
+            // тяжёлый и не нужен до открытия проекта.
+            techObjectManager = TechObjectManager.GetInstance();
+            Logs.Init(new LogFrm());
+            ioManager = IO.IOManager.GetInstance();
+            deviceManager = DeviceManager.GetInstance();
+            // ProjectConfiguration / EProjectManager не инициализируем —
+            // они требуют рантайм EPLAN.
+            standaloneConfiguration = new StandaloneProjectConfiguration();
+            LoadBaseTechObjectsFromFiles();
+        }
+
+        /// <summary>
+        /// Проверка конфигурации проекта в standalone App.
+        /// </summary>
+        /// <remarks>
+        /// Выполняются те же проверки, что и в EPLAN: устройства, узлы и
+        /// модули ввода-вывода, технологические объекты, тестирование LUA.
+        /// Сообщения пишутся в лог.
+        /// Диапазоны IP-адресов проекта в EPLAN хранятся в свойствах проекта,
+        /// которых в standalone нет, поэтому проверки IP по диапазону
+        /// пропускаются.
+        /// </remarks>
+        /// <returns>Найденные ошибки.</returns>
+        public string CheckStandaloneProjectConfiguration()
+        {
+            var checker = new ConfigurationChecker(projectHelper: null,
+                new ProjectHealthChecker(), standaloneConfiguration);
+            checker.Check();
+
+            string errors = checker.Errors;
+            if (!string.IsNullOrEmpty(errors))
+            {
+                Logs.AddMessage(errors);
+            }
+
+            return errors;
+        }
+        /// <summary>
+        /// Режим standalone App (без рантайма EPLAN).
+        /// </summary>
+        public bool IsStandalone => isStandalone;
+
+        /// <summary>
+        /// Открыть редактор в указанном хосте (standalone Form).
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        public void StartEditInHost(System.Windows.Forms.Control host)
+        {
+            editor = Editor.Editor.GetInstance();
+            editor.OpenEditor(techObjectManager as Editor.ITreeViewItem, host);
+        }
+
+        /// <summary>
+        /// Обновить редактор, если он уже был создан в standalone-приложении.
+        /// </summary>
+        public void RefreshEditor()
+        {
+            editor?.RefreshEditor();
+        }
+
+        /// <summary>
+        /// Загрузить технологические объекты и ограничения из папки проекта.
+        /// </summary>
+        public int LoadTechObjectsFromContext(out string errStr)
+        {
+            errStr = string.Empty;
+            var context = ProjectContextHolder.Current;
+            if (context == null ||
+                string.IsNullOrEmpty(context.ProjectFolderPath))
+            {
+                errStr = "Контекст проекта не задан.";
+                return 1;
+            }
+
+            EncodingDetector.MainFilesEncoding = null;
+            string projectName = context.ProjectName;
+            int res = 0;
+            string thrown = string.Empty;
+
+            res += LoadDescriptionFromFile(out string objectsLua,
+                out string objectsErrors, projectName,
+                $"\\{ProjectDescriptionSaver.MainTechObjectsFileName}");
+            thrown += objectsErrors;
+            techObjectManager.BeginDescriptionsLoading();
+            try
+            {
+                techObjectManager.LoadDescription(objectsLua, projectName);
+                techObjectManager.GenericTechObjects.ForEach(obj => obj.Update());
+
+                res += LoadDescriptionFromFile(out string restrictionsLua,
+                    out string restrictionsErrors, projectName,
+                    $"\\{ProjectDescriptionSaver.MainRestrictionsFileName}");
+                thrown += restrictionsErrors;
+                techObjectManager.LoadRestrictions(restrictionsLua);
+            }
+            finally
+            {
+                techObjectManager.EndDescriptionsLoading();
+            }
+
+            errStr = thrown;
+            return res;
+        }
+
+        /// <summary>
+        /// Сохранить объекты, ограничения и main.io.lua текущего контекста.
+        /// </summary>
+        public static void SaveTechObjectsFromContext(bool silentMode = true)
+        {
+            TrySaveTechObjectsFromContext(silentMode);
+        }
+
+        /// <summary>
+        /// Сохранить проект и вернуть признак успешного завершения.
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        private static void ShowSaveError(string message)
+        {
+            MessageBox.Show("Ошибка сохранения:\n" + message,
+                "Сохранение", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        public static bool TrySaveTechObjectsFromContext(
+            bool silentMode = true)
+        {
+            return TrySaveTechObjectsFromContext(silentMode,
+                out _, showErrorDialog: true);
+        }
+
+        public static bool TrySaveTechObjectsFromContext(bool silentMode,
+            out string errorMessage, bool showErrorDialog)
+        {
+            errorMessage = null;
+            var context = ProjectContextHolder.Current;
+            if (context == null ||
+                string.IsNullOrEmpty(context.ProjectFolderPath))
+            {
+                return false;
+            }
+
+            bool showLog = !silentMode && !Logs.IsNull();
+            if (showLog)
+            {
+                Logs.Show();
+                Logs.DisableButtons();
+                // Проверка проекта пишет сообщения в лог, поэтому оставляем
+                // только результаты текущего сохранения.
+                Logs.Clear();
+                Logs.SetProgress(0);
+            }
+
+            bool hasError = false;
+            try
+            {
+                if (showLog && ProjectManager.GetInstance().IsStandalone)
+                {
+                    // Как в EPLAN: перед записью описания проверяем
+                    // устройства, узлы ввода-вывода и объекты проекта.
+                    ProjectManager.GetInstance()
+                        .CheckStandaloneProjectConfiguration();
+                }
+
+                ProjectDescriptionSaver.SaveTechObjectsAndRestrictions(
+                    context.ProjectName, context.ProjectFolderPath, silentMode);
+                ProjectDescriptionSaver.SaveMainIoFile(
+                    context.ProjectName, context.ProjectFolderPath, silentMode);
+            }
+            catch (Exception ex)
+            {
+                hasError = true;
+                errorMessage = ex.Message;
+                if (showLog)
+                {
+                    Logs.AddMessage("Ошибка сохранения - " + ex);
+                    Logs.ShowLastLine();
+                }
+                else if (showErrorDialog)
+                {
+                    ShowSaveError(ex.Message);
+                }
+            }
+            finally
+            {
+                if (showLog)
+                {
+                    Logs.EnableButtons();
+                    Logs.SetProgress(100);
+                }
+            }
+
+            // Сообщение об успехе — только если в текущем сохранении
+            // не было ошибок (иначе лог вводил бы в заблуждение).
+            if (showLog && !hasError)
+            {
+                Logs.AddMessage($"Проект \"{context.ProjectName}\" " +
+                    "сохранен.");
+                Logs.ShowLastLine();
+            }
+
+            return !hasError;
         }
 
         /// <summary>
@@ -543,6 +833,7 @@ namespace EasyEPlanner
         /// Редактирование технологических объектов. Новое дерево.
         /// </summary>
         /// <returns>Результат редактирования</returns>
+        [ExcludeFromCodeCoverage]
         public void StartEdit()
         {
             editor.OpenEditor(techObjectManager as Editor.ITreeViewItem);
@@ -561,7 +852,21 @@ namespace EasyEPlanner
         [ExcludeFromCodeCoverage]
         public void RemoveHighLighting(bool isClosingProject = false)
         {
-            foreach (var drawedObject in highlightedObjects.OfType<Eplan.EplApi.DataModel.Graphics.GraphicalPlacement>())
+            if (isStandalone)
+            {
+                highlightedObjects.Clear();
+                return;
+            }
+
+            RemoveHighLightingEplan(isClosingProject);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        [ExcludeFromCodeCoverage]
+        private void RemoveHighLightingEplan(bool isClosingProject)
+        {
+            foreach (var drawedObject in highlightedObjects
+                .OfType<Eplan.EplApi.DataModel.Graphics.GraphicalPlacement>())
             {
                 if (isClosingProject)
                 {
@@ -587,6 +892,17 @@ namespace EasyEPlanner
         /// <param name="objectsToDraw"></param>
         [ExcludeFromCodeCoverage]
         public void SetHighlighting(List<Editor.DrawInfo> objectsToDraw)
+        {
+            if (isStandalone || objectsToDraw == null)
+            {
+                return;
+            }
+
+            SetHighlightingEplan(objectsToDraw);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void SetHighlightingEplan(List<Editor.DrawInfo> objectsToDraw)
         {
             foreach (Editor.DrawInfo drawObj in objectsToDraw.Where(o => o.DrawingStyle != Editor.DrawInfo.Style.NO_DRAW ))
             {
@@ -838,9 +1154,42 @@ namespace EasyEPlanner
 
         /// <summary>
         /// Путь к надстройке, к месту, из которого она подключалась к программе
-        /// инженером.
+        /// инженером (или к сборке standalone App).
         /// </summary>
-        public string OriginalAssemblyPath => Path.GetDirectoryName(AddInModule.OriginalAssemblyPath);
+        /// <remarks>
+        /// AddInModule нельзя читать в этом же методе: JIT подтянет
+        /// Eplan.EplApi.AFu даже если ветка не выполняется (standalone).
+        /// </remarks>
+        public string OriginalAssemblyPath
+        {
+            get
+            {
+                string fromContext = ProjectContextHolder.Current
+                    ?.OriginalAssemblyPath;
+                if (!string.IsNullOrEmpty(fromContext))
+                {
+                    return fromContext;
+                }
+
+                if (!string.IsNullOrEmpty(standaloneOriginalAssemblyPath))
+                {
+                    return standaloneOriginalAssemblyPath;
+                }
+
+                return GetEplanOriginalAssemblyPath();
+            }
+        }
+
+        /// <summary>
+        /// Путь из EPLAN AddInModule (только внутри EPLAN).
+        /// NoInlining — чтобы тип AddInModule не грузился при JIT
+        /// геттера OriginalAssemblyPath в standalone.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static string GetEplanOriginalAssemblyPath()
+        {
+            return Path.GetDirectoryName(AddInModule.OriginalAssemblyPath);
+        }
 
         /// <summary>
         /// Название папки с системными скриптами
@@ -866,11 +1215,18 @@ namespace EasyEPlanner
 
         /// <summary>
         /// Путь к системным файлам Lua в теневом хранилище Eplan
+        /// (или из контекста standalone App).
         /// </summary>
         public string SystemFilesPath 
         {
             get
             {
+                if (!string.IsNullOrEmpty(
+                    ProjectContextHolder.Current?.SystemFilesPath))
+                {
+                    return ProjectContextHolder.Current.SystemFilesPath;
+                }
+
                 return Path.Combine(AssemblyPath, luaFolder);
             }
         }
@@ -882,6 +1238,22 @@ namespace EasyEPlanner
         {
             get
             {
+                // Standalone: один каталог Lua из FileProjectContext.
+                // В EPLAN Current.SystemFilesPath указывает на ShadowCopy —
+                // его нельзя использовать как «исходный» путь (описания
+                // базовых объектов лежат только рядом с надстройкой).
+                if (isStandalone && !string.IsNullOrEmpty(
+                    ProjectContextHolder.Current?.SystemFilesPath))
+                {
+                    return ProjectContextHolder.Current.SystemFilesPath;
+                }
+
+                if (!string.IsNullOrEmpty(standaloneOriginalAssemblyPath))
+                {
+                    return Path.Combine(standaloneOriginalAssemblyPath,
+                        luaFolder);
+                }
+
                 return Path.Combine(OriginalAssemblyPath, luaFolder);
             }
         }
@@ -897,6 +1269,13 @@ namespace EasyEPlanner
                 return Path.Combine(OriginalAssemblyPath, cmdScriptsFolder);
             }
         }
+
+        /// <summary>
+        /// Путь сборки, заданный InitStandalone (без обращения к AddInModule).
+        /// </summary>
+        private string standaloneOriginalAssemblyPath;
+
+        private bool isStandalone;
 
         private ProjectManager() { }
 
@@ -919,6 +1298,11 @@ namespace EasyEPlanner
         /// Конфигурация проекта.
         /// </summary>
         private ProjectConfiguration projectConfiguration;
+
+        /// <summary>
+        /// Конфигурация проекта в standalone App (без EPLAN).
+        /// </summary>
+        private StandaloneProjectConfiguration standaloneConfiguration;
 
         /// <summary>
         /// Экземпляр класса ProjectManager

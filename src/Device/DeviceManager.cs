@@ -130,16 +130,29 @@ namespace EplanDevice
         /// </summary>
         public string Check()
         {
+            return Check(null);
+        }
+
+        /// <summary>
+        /// Проверка устройств на каналы без привязки
+        /// </summary>
+        /// <param name="configuration">Конфигурация проекта для
+        /// проверки IP-адресов устройств. null — общая конфигурация.</param>
+        public string Check(IProjectConfiguration configuration)
+        {
             var res = string.Empty;
+
+            var projectConfiguration = configuration ??
+                ProjectConfiguration.GetInstance();
 
             foreach (var dev in devices)
             {
                 res += dev.Check();
             }
 
-            if (ProjectConfiguration.GetInstance().RangesIP != null)
+            if (projectConfiguration.RangesIP != null)
             {
-                res += CheckDevicesIP();
+                res += CheckDevicesIP(projectConfiguration);
             }
 
             res += CheckControllerIOProperties();
@@ -153,7 +166,7 @@ namespace EplanDevice
         /// <param name="startingIP">Начало интервала адресов</param>
         /// <param name="endingIP">Конец интервала адресов</param>
         /// <returns>Ошибки</returns>
-        private string CheckDevicesIP()
+        private string CheckDevicesIP(IProjectConfiguration projectConfiguration)
         {
             var errors = new List<string>();
             string ipProperty = IODevice.Property.IP;
@@ -184,7 +197,7 @@ namespace EplanDevice
                 }
 
                 long devIP = StaticHelper.IPConverter.ConvertIPStrToLong(IPstr);
-                if (!ProjectConfiguration.GetInstance().BelongToRangesIP(devIP))
+                if (!projectConfiguration.BelongToRangesIP(devIP))
                 {
                     string error = $"IP-адрес устройства {device.EplanName} " +
                     $"вышел за диапазон.\n";
@@ -313,7 +326,12 @@ namespace EplanDevice
                 return devices[resDevN];
             }
 
-            return devStub;
+            // The name heuristic can infer the wrong type for PID-like names
+            // such as CIPV1. Prefer an exact loaded device name before making
+            // a missing-device stub from that heuristic.
+            return devices.FirstOrDefault(device => string.Equals(
+                device.Name, name, StringComparison.OrdinalIgnoreCase))
+                ?? devStub;
         }
 
         public IDevice GetDeviceByIndex(int index)
@@ -388,6 +406,16 @@ namespace EplanDevice
             out string eplanName, out string objectName, out int objectNumber,
             out string deviceType, out int deviceNumber)
         {
+            return CheckDeviceName(fullDevName, out devName, out eplanName,
+                out objectName, out objectNumber, out deviceType,
+                out deviceNumber, null);
+        }
+
+        private bool CheckDeviceName(string fullDevName, out string devName,
+            out string eplanName, out string objectName, out int objectNumber,
+            out string deviceType, out int deviceNumber,
+            DeviceType? explicitDeviceType)
+        {
             bool res = false;
 
             eplanName = string.Empty;
@@ -402,8 +430,11 @@ namespace EplanDevice
             if (match.Success)
             {
                 string devType = match.Groups["type"].Value;
-                bool isPID = IsPIDControl(devType);
-                if (isPID)
+                if (explicitDeviceType is DeviceType typeOverride)
+                {
+                    devType = typeOverride.ToString();
+                }
+                else if (IsPIDControl(devType))
                 {
                     devType = DeviceType.C.ToString();
                 }
@@ -484,39 +515,94 @@ namespace EplanDevice
             nameof(EY),
         };
 
-        public IODevice AddDeviceAndEFunction(string devName, string description,
-            string subType, string paramStr, string rtParamStr, string propStr, int dLocation,
-            Eplan.EplApi.DataModel.Function oF, out string errStr, string articleName,
-            string iolConfProperties)
+        /// <summary>
+        /// Данные для создания устройства из EPLAN или main.io.lua.
+        /// </summary>
+        public sealed class DeviceAddRequest
         {
-            IODevice dev = AddDevice(devName, description, subType, paramStr,
-                rtParamStr, propStr, dLocation, out errStr, articleName,
-                iolConfProperties);
+            public string DeviceName { get; set; } = string.Empty;
 
-            if (dev is not null)
-                dev.Function = new EplanFunction(oF);
+            public DeviceType? DeviceTypeOverride { get; set; }
 
-            return dev;
+            public string Description { get; set; } = string.Empty;
+
+            public string SubType { get; set; } = string.Empty;
+
+            public string Parameters { get; set; } = string.Empty;
+
+            public string RuntimeParameters { get; set; } = string.Empty;
+
+            public string Properties { get; set; } = string.Empty;
+
+            public int Location { get; set; }
+
+            public string ArticleName { get; set; } = string.Empty;
+
+            public string IolConfProperties { get; set; } = string.Empty;
+        }
+
+        [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+        public IODevice AddDeviceAndEFunction(DeviceAddRequest request,
+            Eplan.EplApi.DataModel.Function function, out string errStr)
+        {
+            IODevice device = AddDevice(request, out errStr);
+
+            if (device is not null)
+                device.Function = new EplanFunction(function);
+
+            return device;
         }
 
         /// <summary>
-        /// Добавление канала ввода\вывода к устройству.
+        /// Добавить устройство без EPLAN Function (загрузка из main.io.lua).
+        /// Параметры (par, rt_par) и свойства IOL-Conf загружаются отдельно
+        /// после создания устройства, поэтому здесь всегда пустые строки.
         /// </summary>
-        /// <param name="devName">Имя устройство.</param>
-        /// <param name="description">Описание устройства.</param>
-        /// <param name="subType">Подтип устройства.</param>
-        /// <param name="paramStr">Дополнительный строковый параметр - параметры.</param>
-        /// <param name="rtParamStr">Дополнительный строковый параметр - рабочие параметры.</param>
-        /// <param name="propStr">Дополнительный строковый параметр - свойства.</param>
-        /// <param name="errStr">Описание ошибки при ее наличии.</param>
-        /// <param name="articleName">Изделие устройства</param>
-        /// <param name="iolConfProperties">Свойства IOL-Conf</param>
-        /// <param name="dLocation">Местоположение устройства</param>
-        private IODevice AddDevice(string devName, string description,
-            string subType, string paramStr, string rtParamStr, string propStr,
-            int dLocation, out string errStr, string articleName,
-            string iolConfProperties)
+        public IODevice AddDeviceFromLua(string devName, string description,
+            string subType, string props, string articleName,
+            out string errStr)
         {
+            return AddDeviceFromLua(devName, description, subType, props,
+                articleName, null, out errStr);
+        }
+
+        public IODevice AddDeviceFromLua(string devName, string description,
+            string subType, string props, string articleName,
+            DeviceType? deviceTypeOverride, out string errStr)
+        {
+            return AddDevice(new DeviceAddRequest
+            {
+                DeviceName = devName,
+                Description = description,
+                SubType = subType,
+                Properties = props,
+                Location = 1,
+                ArticleName = articleName,
+                DeviceTypeOverride = deviceTypeOverride,
+            }, out errStr);
+        }
+
+        /// <summary>
+        /// Создать устройство и обработать его параметры.
+        /// </summary>
+        /// <param name="request">Данные создаваемого устройства.</param>
+        /// <param name="errStr">Описание ошибки при ее наличии.</param>
+        private IODevice AddDevice(DeviceAddRequest request, out string errStr)
+        {
+            errStr = string.Empty;
+            if (request is null)
+                throw new ArgumentNullException(nameof(request));
+
+            string devName = request.DeviceName;
+            string description = request.Description;
+            string subType = request.SubType;
+            string paramStr = request.Parameters;
+            string rtParamStr = request.RuntimeParameters;
+            string propStr = request.Properties;
+            int dLocation = request.Location;
+            string articleName = request.ArticleName;
+            string iolConfProperties = request.IolConfProperties;
+
             IODevice dev = null;
 
             string name;
@@ -526,12 +612,23 @@ namespace EplanDevice
             string deviceType;
             int deviceNumber;
 
-            CheckDeviceName(devName, out name, out eplanName, out objectName,
-                out objectNumber, out deviceType, out deviceNumber);
-            bool isPID = IsPIDControl(deviceType);
-            if (isPID)
+            bool isValidName;
+            if (request.DeviceTypeOverride is DeviceType explicitDeviceType)
             {
-                deviceType = DeviceType.C.ToString();
+                // Lua device names can resemble PID names even when dtype
+                // identifies a valve (for example, CIPV1). In main.io.lua,
+                // dtype is authoritative for the concrete device class.
+                isValidName = CheckDeviceName(devName, out name,
+                    out eplanName, out objectName, out objectNumber,
+                    out deviceType, out deviceNumber, explicitDeviceType);
+                if (!isValidName)
+                    return null;
+            }
+            else
+            {
+                isValidName = CheckDeviceName(devName, out name,
+                    out eplanName, out objectName, out objectNumber,
+                    out deviceType, out deviceNumber);
             }
 
             // Если изделия нет или пустое, то оставляем пустое

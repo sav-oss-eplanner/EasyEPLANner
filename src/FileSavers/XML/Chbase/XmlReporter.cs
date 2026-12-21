@@ -247,7 +247,7 @@ namespace EasyEPlanner
             bool cdbxTagView = false, bool cdbxNewNames = false,
             bool splitDatabases = false)
         {
-            projectConfig.SynchronizeDevices();
+            SynchronizeDevicesIfRunningInEplan();
 
             if (splitDatabases)
             {
@@ -779,7 +779,7 @@ namespace EasyEPlanner
         /// </summary>
         public ChannelBaseExportAnalysis AnalyzeExport(bool combineTags, bool splitDatabases)
         {
-            projectConfig.SynchronizeDevices();
+            SynchronizeDevicesIfRunningInEplan();
             var statistics = new List<ChannelBaseSubtypeStatistics>();
 
             if (splitDatabases)
@@ -834,8 +834,12 @@ namespace EasyEPlanner
             SaveAsXML(path, true, true);
         }
 
-        static ProjectConfiguration projectConfig = ProjectConfiguration
-            .GetInstance();
+        private static void SynchronizeDevicesIfRunningInEplan()
+        {
+            if (!ProjectManager.GetInstance().IsStandalone)
+                ProjectConfiguration.GetInstance().SynchronizeDevices();
+        }
+
         static ITechObjectManager techObjectManager = TechObjectManager
             .GetInstance();
         static IDeviceManager deviceManager = DeviceManager.GetInstance();

@@ -1,5 +1,7 @@
-﻿using IO;
+﻿using EasyEPlanner;
+using IO;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace EplanDevice
 {
@@ -32,37 +34,49 @@ namespace EplanDevice
                     "\"{0}\" - не задан тип (V_DO1, V_DO2, ...).\n", name);
             }
 
-            if ((dSubType == DeviceSubType.V_IOLINK_VTUG_DO1 ||
-                    dSubType == DeviceSubType.V_IOLINK_VTUG_DO1_FB_OFF ||
-                    dSubType == DeviceSubType.V_IOLINK_VTUG_DO1_FB_ON ||
-                    dSubType == DeviceSubType.V_IOLINK_VTUG_DO1_DI2) &&
-                AO[0].Node >= 0 && AO[0].Module > 0)
+            bool isVtugValve = IsVtugValve();
+            bool standaloneWithoutSavedVtug = isVtugValve &&
+                ProjectContextHolder.Current is FileProjectContext &&
+                AO.Count > 0 && !HasMappedVtugAt(AO[0]);
+            if (isVtugValve && !standaloneWithoutSavedVtug &&
+                AO.Count > 0 && AO[0].Node >= 0 && AO[0].Module > 0)
             {
-                // DEV_VTUG - поддержка старых проектов
-                if (
-                    IOManager.GetInstance()[AO[0].Node][AO[0].Module - 1].Devices[AO[0].PhysicalClamp][0] != null &&
-                    IOManager.GetInstance()[AO[0].Node][AO[0].Module - 1].Devices[AO[0].PhysicalClamp][0].DeviceType != DeviceType.Y &&
-                    IOManager.GetInstance()[AO[0].Node][AO[0].Module - 1].Devices[AO[0].PhysicalClamp][0].DeviceType != DeviceType.DEV_VTUG)
+                var ioNode = IOManager.GetInstance()[AO[0].Node];
+                var ioModule = ioNode?[AO[0].Module - 1];
+                var physicalClamp = AO[0].PhysicalClamp;
+                var devicesByClamp = ioModule?.Devices;
+
+                // В standalone-проекте Y (виртуальный пневмоостров) может не
+                // попасть в main.io.lua. Проверяем порядок только если остров
+                // действительно присутствует в данных для этого выхода.
+                if (devicesByClamp != null && physicalClamp >= 0 &&
+                    physicalClamp < devicesByClamp.Length)
                 {
-                    res += string.Format("\"{0}\" - первым в списке привязанных устройств должен идти пневмоостров Festo VTUG.\n",
-                        name);
-                }
-                else
-                {
-                    var vtug = IOManager.GetInstance()[AO[0].Node][AO[0].Module - 1].Devices[AO[0].PhysicalClamp][0];
-                    switch (vtug.DeviceSubType)
+                    var boundDevices = devicesByClamp[physicalClamp];
+                    var vtug = boundDevices?.FirstOrDefault();
+                    if (vtug != null &&
+                        vtug.DeviceType != DeviceType.Y &&
+                        vtug.DeviceType != DeviceType.DEV_VTUG)
                     {
-                        case DeviceSubType.DEV_VTUG_8:
-                            rtParameters[RuntimeParameter.R_VTUG_SIZE] = 1;
-                            break;
+                        res += string.Format("\"{0}\" - первым в списке привязанных устройств должен идти пневмоостров Festo VTUG.\n",
+                            name);
+                    }
+                    else if (vtug != null)
+                    {
+                        switch (vtug.DeviceSubType)
+                        {
+                            case DeviceSubType.DEV_VTUG_8:
+                                rtParameters[RuntimeParameter.R_VTUG_SIZE] = 1;
+                                break;
 
-                        case DeviceSubType.DEV_VTUG_16:
-                            rtParameters[RuntimeParameter.R_VTUG_SIZE] = 2;
-                            break;
+                            case DeviceSubType.DEV_VTUG_16:
+                                rtParameters[RuntimeParameter.R_VTUG_SIZE] = 2;
+                                break;
 
-                        case DeviceSubType.DEV_VTUG_24:
-                            rtParameters[RuntimeParameter.R_VTUG_SIZE] = 3;
-                            break;
+                            case DeviceSubType.DEV_VTUG_24:
+                                rtParameters[RuntimeParameter.R_VTUG_SIZE] = 3;
+                                break;
+                        }
                     }
                 }
             }
@@ -74,6 +88,24 @@ namespace EplanDevice
             }
 
             return res;
+        }
+
+        private bool IsVtugValve() =>
+            dSubType == DeviceSubType.V_IOLINK_VTUG_DO1 ||
+            dSubType == DeviceSubType.V_IOLINK_VTUG_DO1_FB_OFF ||
+            dSubType == DeviceSubType.V_IOLINK_VTUG_DO1_FB_ON ||
+            dSubType == DeviceSubType.V_IOLINK_VTUG_DO1_DI2;
+
+        private static bool HasMappedVtugAt(IOChannel channel)
+        {
+            return DeviceManager.GetInstance().Devices
+                .Where(device => device.DeviceType == DeviceType.Y ||
+                    device.DeviceType == DeviceType.DEV_VTUG)
+                .SelectMany(device => device.Channels)
+                .Where(vtugChannel => vtugChannel.Name == IODevice.IOChannel.AO)
+                .Any(vtugChannel => vtugChannel.Node == channel.Node &&
+                    vtugChannel.Module == channel.Module &&
+                    vtugChannel.PhysicalClamp == channel.PhysicalClamp);
         }
 
         public override string SetSubType(string subtype)

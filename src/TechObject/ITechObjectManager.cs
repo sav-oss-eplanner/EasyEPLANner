@@ -21,6 +21,16 @@ namespace TechObject
         void LoadDescription(string LuaStr, string projectName);
 
         /// <summary>
+        /// Началось чтение описания объектов и ограничений из Lua.
+        /// </summary>
+        void BeginDescriptionsLoading();
+
+        /// <summary>
+        /// Чтение описания объектов и ограничений из Lua завершено.
+        /// </summary>
+        void EndDescriptionsLoading();
+
+        /// <summary>
         /// Загрузка ограничений проекта
         /// </summary>
         /// <param name="LuaStr">Описание ограничений</param>

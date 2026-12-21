@@ -73,7 +73,6 @@ namespace IO
             {
                 if (devices[clamp] != null && devices[clamp][0] != null)
                 {
-                    int deviceOffset;
                     EplanDevice.IODevice.IIOChannel channel =
                         devicesChannels[clamp][0];
                     EplanDevice.IIODevice device = devices[clamp][0];
@@ -85,17 +84,32 @@ namespace IO
                             moduleOffset, logicalClamp);
                         moduleInfo.ChannelAddressesIn[clamp] = discreteOffset;
                         moduleInfo.ChannelAddressesOut[clamp] = discreteOffset;
+                        continue;
                     }
-                    else
-                    {
-                        moduleInfo.ChannelAddressesIn[clamp] = offsetIn;
-                        moduleInfo.ChannelAddressesOut[clamp] = offsetOut;
-                        deviceOffset = device.IOLinkProperties.GetMaxIOLinkSize();
-                        offsetIn += deviceOffset;
-                        offsetOut += deviceOffset;
-                    }
+
+                    moduleInfo.ChannelAddressesIn[clamp] = offsetIn;
+                    moduleInfo.ChannelAddressesOut[clamp] = offsetOut;
+                    int deviceOffset = GetDeviceOffset(device);
+                    offsetIn += deviceOffset;
+                    offsetOut += deviceOffset;
                 }
             }
+        }
+
+        private static int GetDeviceOffset(EplanDevice.IIODevice device)
+        {
+            // VTUG uses a runtime-configured payload width instead of the
+            // per-article IO-Link size table.
+            int deviceOffset = device.IOLinkProperties.GetMaxIOLinkSize();
+            if (deviceOffset == 0 &&
+                device is EplanDevice.IODevice ioDevice &&
+                int.TryParse(ioDevice.GetRuntimeParameter("R_VTUG_SIZE"),
+                    out int vtugSize) && vtugSize > 0)
+            {
+                return vtugSize;
+            }
+
+            return deviceOffset;
         }
 
         /// <summary>

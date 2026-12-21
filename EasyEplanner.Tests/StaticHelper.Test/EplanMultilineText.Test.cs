@@ -82,11 +82,34 @@ namespace EasyEplannerTests.StaticHelperTest
         }
 
         [Test]
-        public void IsSameFunctionalText_ReturnsTrueForIdenticalText()
+        public void IsSameDescription_TreatsEplanLineBreaksAsLuaDotSpace()
         {
-            Assert.IsTrue(EplanMultilineText.IsSameFunctionalText(
-                "same",
-                "same"));
+            Assert.IsTrue(EplanMultilineText.IsSameDescription(
+                "first\u00B6second", "first. second"));
+            Assert.IsTrue(EplanMultilineText.IsSameDescription(
+                "first\nsecond", "first. second"));
+            Assert.IsTrue(EplanMultilineText.IsSameDescription(
+                "first\r\nsecond", "first. second"));
+            Assert.IsFalse(EplanMultilineText.IsSameDescription(
+                "first. second", "other"));
+        }
+
+        [TestCase("one line", "one line")]
+        [TestCase("first.\nsecond", "first. second")]
+        [TestCase("first;\nsecond", "first; second")]
+        public void NormalizeDescription_HandlesSingleLinesAndExistingPunctuation(
+            string input, string expected)
+        {
+            Assert.AreEqual(expected,
+                EplanMultilineText.NormalizeDescription(input));
+        }
+
+        [Test]
+        public void NormalizeDescription_JoinsLinesWithDotSpace()
+        {
+            Assert.AreEqual("first. second",
+                EplanMultilineText.NormalizeDescription("first\u00B6second"));
+            Assert.AreEqual("", EplanMultilineText.NormalizeDescription(null));
         }
     }
 }
