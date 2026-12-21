@@ -186,5 +186,65 @@ namespace EasyEplannerTests.ConfigurationTest
                 Assert.AreEqual(-2, extraOffset);
             });
         }
+
+        [Test]
+        public void CheckBindedDeviceExists()
+        {
+            var valve = new V("POU3V1", "+POU3-V1", "", 1, "POU", 3, "");
+            var deviceManagerMock = new Mock<IDeviceManager>();
+
+            Assert.Multiple(() =>
+            {
+                deviceManagerMock.Setup(m => m.GetDeviceIndex(valve)).Returns(0);
+                Assert.AreEqual(string.Empty,
+                    DeviceBindingReader.CheckBindedDeviceExists(deviceManagerMock.Object, valve, "-A605:10"));
+
+                // Главная функция устройства удалена, а привязка к клемме осталась.
+                deviceManagerMock.Setup(m => m.GetDeviceIndex(valve)).Returns(-1);
+                Assert.AreEqual("\"-A605:10\" : привязано устройство \"+POU3-V1\", которого нет в проекте " +
+                    "(не найдена главная функция устройства).\n",
+                    DeviceBindingReader.CheckBindedDeviceExists(deviceManagerMock.Object, valve, "-A605:10"));
+            });
+        }
+
+        [Test]
+        public void SetBind_DeviceMissingInProject_LogsError()
+        {
+            // К клемме -A605:10 привязано устройство, которого нет в
+            // проекте. Привязка пропускается, в лог выводится сообщение.
+            var logMessages = new List<string>();
+            var logMock = new Mock<EasyEPlanner.ILog>();
+            logMock.Setup(l => l.AddMessage(It.IsAny<string>()))
+                .Callback<string>(msg => logMessages.Add(msg));
+            EasyEPlanner.Logs.Init(logMock.Object);
+
+            var moduleFunctionMock = new Mock<IEplanFunction>();
+            moduleFunctionMock.Setup(f => f.VisibleName).Returns("-A605");
+            var moduleMock = new Mock<IIOModule>();
+            moduleMock.Setup(m => m.Function)
+                .Returns(moduleFunctionMock.Object);
+            var clampFunctionMock = new Mock<IEplanFunction>();
+            clampFunctionMock.Setup(f => f.ClampNumber).Returns(10);
+
+            var apiHelper = new ApiHelper();
+            var deviceBindingReader = new DeviceBindingReader(
+                new ProjectHelper(apiHelper), apiHelper);
+            var method = typeof(DeviceBindingReader).GetMethod("SetBind",
+                BindingFlags.NonPublic | BindingFlags.Instance);
+
+            method.Invoke(deviceBindingReader, new object[]
+            {
+                "+MISSING1-V1", new List<string>(), moduleMock.Object,
+                new Mock<IIONode>().Object, clampFunctionMock.Object,
+                new List<string>(), false
+            });
+
+            CollectionAssert.AreEqual(new List<string>()
+            {
+                "\"-A605:10\" : привязано устройство \"+MISSING1-V1\", " +
+                "которого нет в проекте " +
+                "(не найдена главная функция устройства).\n"
+            }, logMessages);
+        }
     }
 }
