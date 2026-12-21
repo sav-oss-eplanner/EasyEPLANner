@@ -198,6 +198,48 @@ namespace Tests.InterprojectExchangeTest
         }
 
         [Test]
+        public void LoadCurrentProjectSharedLuaData_ReadsAllEntriesWithStationMinusOne()
+        {
+            var starter = new InterprojectExchangeStarter();
+            var mainModel = (CurrentProjectModel)starter.CreateMainModel();
+            mainModel.ProjectName = "project";
+            mainModel.SelectedAdvancedProject = "alt";
+            mainModel.AddDeviceData("SIGNAL1", "Signal 1");
+            mainModel.AddDeviceData("SIGNAL2", "Signal 2");
+            starter.CreateModel().ProjectName = "alt";
+
+            InterprojectExchangeStarterTestHelper.InitLuaWithSystemScripts(starter);
+            typeof(InterprojectExchangeStarter).GetMethod("GenerateSharedDevices",
+                BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(starter, new object[] { "project" });
+
+            string tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                string sharedLua = @"shared_devices =
+{
+    [-1] = { projectName = ""alt"", DI = { __SIGNAL1, } },
+    [-1] = { projectName = ""alt"", DI = { __SIGNAL2, } },
+}";
+                File.WriteAllText(Path.Combine(tempDir, "shared.lua"), sharedLua);
+
+                typeof(InterprojectExchangeStarter).GetMethod(
+                    "LoadCurrentProjectSharedLuaData",
+                    BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(starter, new object[] { tempDir, "project" });
+
+                CollectionAssert.AreEquivalent(
+                    new[] { "SIGNAL1", "SIGNAL2" },
+                    mainModel.SourceSignals.DI);
+            }
+            finally
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
+
+        [Test]
         public void LoadProjectData_ReturnsFalse_WhenModelNotCreated()
         {
             var starter = new InterprojectExchangeStarter();
