@@ -1,8 +1,7 @@
 name: "[💥]: Exception report"
 description: "Отчет об ошибке, которая приводит к вызову исключению / сбою программы."
 title: "[💥]: "
-labels: [ "Status: To Do", "Priority: Critical" ]
-projects: [ "savushkin-r-d/8" ]
+projects: [ "sav-oss-eplanner/1" ]
 type: "Bug"
 assignees: KirillGutyrchik
 
@@ -12,15 +11,16 @@ body:
     validations: 
       required: true
     attributes:
-      label: "Опишите ошибку"
-      description: "Описание проблемы/ скриншоты."
+      label: "Описание ошибки"
+      description: "Опишите проблему / добавьте скриншоты."
 
   - type: textarea
     id: reproduction_steps
     validations: 
       required: true
     attributes:
-      label: "Шаги для воспроизведения проблемы"
+      label: "Шаги для воспроизведения проблемы."
+      description: "Шаги для воспроизведения проблемы."
 
   - type: textarea
     id: exception_info
@@ -28,7 +28,7 @@ body:
       required: false
     attributes:
       label: "Информация о исключении"
-      description: "Копия лога вызванного исключения."
+      description: "Приложите текст исключения."
       placeholder: "Exception - System.NullReferenceException: Ссылка на объект не указывает на экземпляр объекта..."
 
 

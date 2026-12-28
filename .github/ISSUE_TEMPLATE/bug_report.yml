@@ -1,8 +1,7 @@
-name: "[🐛]: Bug report"
+name: "[🐞]: Bug report"
 description: "Отчет об ошибке. Что-то работает не так, как ожидалось."
-title: "[🐛]: "
-labels: [ "Status: To Do", "Priority: High" ]
-projects: [ "savushkin-r-d/8" ]
+title: "[🐞]: "
+projects: [ "sav-oss-eplanner/1" ]
 type: "Bug"
 assignees: KirillGutyrchik
 
@@ -12,8 +11,8 @@ body:
     validations: 
       required: true
     attributes:
-      label: "Опишите ошибку"
-      description: "Описание проблемы / скриншоты."
+      label: "Описание ошибки"
+      description: "Опишите ошибки / добавьте скриншоты."
 
   - type: textarea
     id: expected_behavior
@@ -30,7 +29,6 @@ body:
     attributes:
       label: "Шаги для воспроизведения проблемы"
       description: "Шаги для воспроизведения проблемы."
-
 
   - type: textarea
     id: additional_info
