@@ -1,8 +1,7 @@
 name: "[💡]: Feature request"
 description: "Предложить новую функцию или улучшение."
 title: "[💡]: "
-labels: [ "Status: To Do", "Priority: Long-term plans" ]
-projects: [ "savushkin-r-d/8" ]
+projects: [ "sav-oss-eplanner/1" ]
 type: "Feature"
 assignees: KirillGutyrchik
 
@@ -12,7 +11,8 @@ body:
     validations: 
       required: true
     attributes:
-      label: "Что бы вы хотели, чтобы было добавлено/изменено?"
+      label: "Описание функции"
+      description: "Что бы вы хотели, чтобы было добавлено/изменено?"
       
   - type: textarea
     id: additional_info
