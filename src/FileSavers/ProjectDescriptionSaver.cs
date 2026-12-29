@@ -396,8 +396,8 @@ namespace EasyEPlanner
                         if (advPrjIP.Success && advPrjIP.Groups["ip"].Value != advPrj.Groups["ip"].Value)
                         {
                             Logs.AddMessage($"В связанном проекте ['{advPrj.Groups["name"]}']" +
-                                $" ip контроллера ({advPrj.Groups["ip"]}) не совпадает с указанным в" +
-                                $" файле shared.lua ({advPrjIP.Groups["ip"]});\n");
+                                $" ip контроллера ({advPrjIP.Groups["ip"]}) не совпадает с указанным в" +
+                                $" файле shared.lua ({advPrj.Groups["ip"]});\n");
                         }
                     }
                     else
