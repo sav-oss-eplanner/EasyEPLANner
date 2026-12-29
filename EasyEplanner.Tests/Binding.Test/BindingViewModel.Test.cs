@@ -640,6 +640,63 @@ namespace EasyEPlanner.Binding.Tests
             Assert.IsTrue(context.SingleSelect);
         }
 
+        [TestCase(BaseParameter.DisplayObject.Parameters, true)]
+        [TestCase(BaseParameter.DisplayObject.Signals, false)]
+        public void ShowEditorBinding_OperationExtraProperty_SingleSelectForParameters(
+            BaseParameter.DisplayObject displayObject, bool expected)
+        {
+            var context = new BindingViewModel(null);
+            var property = new ActiveParameter("p", "Свойство", "",
+                new List<BaseParameter.DisplayObject> { displayObject })
+            {
+                Owner = BaseOperation.EmptyOperation(),
+            };
+
+            context.ShowEditorBinding(property, true);
+
+            Assert.AreEqual(expected, context.SingleSelect);
+        }
+
+        [Test]
+        public void SetItemCheckState_ExtraPropertyParameters_KeepsOnlyNewParameter()
+        {
+            var context = new BindingViewModel(null);
+            context.ShowEditorBinding(new ActiveParameter("p", "Свойство", "",
+                new List<BaseParameter.DisplayObject>
+                {
+                    BaseParameter.DisplayObject.Parameters
+                })
+            {
+                Owner = BaseOperation.EmptyOperation(),
+            }, true);
+            string result = null;
+            context.OnSetStringValue = value => result = value;
+
+            var parameters = new Params("Параметры", "par", false, "P");
+            var root = (BindingRoot)context.Root;
+            var nodes = new[] { "FIRST", "SECOND" }
+                .Select(name => new BindingParameterNode(context, root,
+                    parameters.AddParam(new Param(parameters.GetIdx,
+                        name, false, 0, "шт", name))))
+                .ToArray();
+            foreach (var node in nodes)
+                root.AddChild(node);
+
+            // Второй параметр выбран первым: порядок в дереве не должен влиять
+            context.SetItemCheckState(nodes[1], CheckState.Checked);
+            context.SetItemCheckState(nodes[0], CheckState.Checked);
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual("FIRST", result);
+                Assert.AreEqual(CheckState.Checked, nodes[0].CheckState);
+                Assert.AreEqual(CheckState.Unchecked, nodes[1].CheckState);
+            });
+
+            context.SetItemCheckState(root, CheckState.Checked);
+            Assert.AreEqual("FIRST", result, "группу целиком выбрать нельзя");
+        }
+
         [Test]
         public void ShowEditorBinding_AttachedEditTypes()
         {

@@ -128,6 +128,7 @@ namespace EasyEPlanner.Binding.ViewModel
             ContentKind = kind;
             AttachedEditType = ResolveAttachedEditType(item);
             SingleSelect = item is ActionParameter ||
+                IsSingleValueParameter(item, kind) ||
                 AttachedEditType is BindingAttachedEditType.AttachedObjectToStep;
 
             bool needRebuild = rebuildTree ||
@@ -194,7 +195,13 @@ namespace EasyEPlanner.Binding.ViewModel
                 state = CheckState.Unchecked;
 
             if (SingleSelect && state is CheckState.Checked)
+            {
+                // Группу целиком выбрать нельзя: значение только одно
+                if (item.Items.OfType<BindingFilterableViewItemBase>().Any())
+                    return;
+
                 BindingCheckHelper.UncheckAll(roots);
+            }
 
             if (SingleSelectInGroup && state is CheckState.Checked)
             {
@@ -211,6 +218,11 @@ namespace EasyEPlanner.Binding.ViewModel
 
         public bool SingleSelectInGroup =>
             AttachedEditType is BindingAttachedEditType.AttachedAgregatesToUnit;
+
+        private static bool IsSingleValueParameter(ITreeViewItem item,
+            BindingContentKind kind) =>
+            item is ActiveParameter parameter &&
+            (parameter.IsSingleValue || kind is BindingContentKind.Parameters);
 
         public static BindingContentKind ResolveContentKind(ITreeViewItem item)
         {
