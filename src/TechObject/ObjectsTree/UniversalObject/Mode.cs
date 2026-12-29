@@ -491,7 +491,7 @@ namespace TechObject
 
         override public ITreeViewItem[] Items =>
         [
-            ..stepsMngr.Where(s => !s.Empty),
+            ..stepsMngr.Where(s => s.IsStandard || !s.Empty),
             operPar,
             restrictionMngr,
             .. (List<ITreeViewItem>)(NeedBaseOperation ? [baseOperation as BaseOperation] : [])
