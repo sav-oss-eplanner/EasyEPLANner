@@ -12,6 +12,31 @@ namespace TechObjectTests
 {
     class ActionTest
     {
+        [Test]
+        public void UpdateOnGenericTechObject_GenericRemoved_KeepsExcludedDevicesExcluded()
+        {
+            var action = new TechObject.Action(string.Empty, null, string.Empty);
+            SetDeviceIndexes(action, "genericDeviceIndex", 1, 2);
+            SetDeviceIndexes(action, "excludedGenericDeviceIndex", 2);
+
+            action.UpdateOnGenericTechObject(null);
+
+            Assert.Multiple(() =>
+            {
+                CollectionAssert.AreEqual(new[] { 1 }, action.DevicesIndex);
+                CollectionAssert.IsEmpty(action.GenericDevicesIndexAfterExclude);
+            });
+        }
+
+        private static void SetDeviceIndexes(TechObject.Action action,
+            string fieldName, params int[] indexes)
+        {
+            typeof(TechObject.Action).GetField(fieldName,
+                System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic)
+                .SetValue(action, new System.Collections.Generic.List<int>(indexes));
+        }
+
         // AddParam virtual method shouldn't test because the method do nothing.
         // Synch method delegates work to another entity.
 
