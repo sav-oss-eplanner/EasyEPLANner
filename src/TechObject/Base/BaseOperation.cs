@@ -580,8 +580,8 @@ namespace TechObject
             operation.states = CloneStates(operation);
             operation.Parameters = new List<IBaseFloatParameter>(Parameters);
 
-            Properties.ForEach(prop => prop.ValueChanged +=
-                (sender) => OnValueChanged(sender));
+            operation.Properties.ForEach(prop => prop.ValueChanged +=
+                (sender) => operation.OnValueChanged(sender));
 
             return operation;
         }
@@ -600,7 +600,7 @@ namespace TechObject
             foreach (BaseParameter oldProperty in RootProperties)
             {
                 BaseParameter newProperty = oldProperty.Clone();
-                newProperty.BaseOperation = this;
+                newProperty.BaseOperation = newOwner;
                 if (oldProperty.Owner is BaseTechObject obj && obj.IsAttachable)
                 {
                     // Если параметр пренадлежит привязанному агрегату,
@@ -614,8 +614,18 @@ namespace TechObject
                     newProperty.Owner = newOwner;
                 }
                 
-                if (newProperty.Owner is not null)
-                    properties.Add(newProperty);
+                if (newProperty.Owner is null)
+                    continue;
+
+                // Вложенным в группу свойствам нужны те же владелец и операция
+                foreach (var nested in newProperty.GetDescendants()
+                    .Where(property => property != newProperty))
+                {
+                    nested.Owner = newProperty.Owner;
+                    nested.BaseOperation = newOwner;
+                }
+
+                properties.Add(newProperty);
             }
 
             return properties;

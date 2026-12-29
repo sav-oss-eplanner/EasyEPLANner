@@ -79,7 +79,16 @@ namespace TechObject
             {
                 var property = item as BaseParameter;
                 var newProperty = property.Clone();
-                newProperty.Owner = this;
+                newProperty.Owner = equipment;
+
+                // Параметры в поле ищутся в объекте-владельце, поэтому
+                // значения можно задать только после установки владельца.
+                foreach (var pair in property.GetDescendants()
+                    .Zip(newProperty.GetDescendants(), (source, copy) => (source, copy)))
+                {
+                    pair.copy.SetNewValue(pair.source.Value);
+                }
+
                 equipment.AddItem(newProperty);
             }
 

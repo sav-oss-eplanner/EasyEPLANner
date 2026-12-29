@@ -114,6 +114,8 @@ namespace TechObject
             clone.getN = getN;
             clone.owner = newOwner;
             clone.baseOperation = baseOperation.Clone(clone);
+            if (clone.baseOperation is ITreeViewItem clonedBaseOperation)
+                clonedBaseOperation.ValueChanged += sender => clone.OnValueChanged(sender);
 
             if (name != string.Empty)
             {

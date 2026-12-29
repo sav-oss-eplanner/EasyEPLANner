@@ -168,7 +168,8 @@ namespace TechObject
 
         public override BaseParameter Clone()
         {
-            var newProperty = new ActionParameter(LuaName, Name);
+            var newProperty = new ActionParameter(LuaName, Name,
+                OnlyParameterNumber, DisplayObjects);
             newProperty.SetNewValue(Value);
             newProperty.NeedDisable = NeedDisable;
             
