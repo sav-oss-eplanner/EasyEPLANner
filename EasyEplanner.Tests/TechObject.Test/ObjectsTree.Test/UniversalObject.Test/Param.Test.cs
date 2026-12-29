@@ -302,5 +302,24 @@ namespace Tests.TechObject
         {
             return 0;
         };
+
+        [TestCase(0.005, "0.005")]
+        [TestCase(0.125, "0.125")]
+        [TestCase(12.5, "12.5")]
+        [TestCase(1000000, "1000000")]
+        [TestCase(-0.0001, "-0.0001")]
+        public void SaveAsLuaTable_FractionalValue_IsNotRounded(
+            double value, string expected)
+        {
+            var paramsManager = new ParamsManager();
+            var param = paramsManager.AddFloatParam("Имя", value, "c", "NAME");
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual(expected, param.GetValue());
+                Assert.That(param.SaveAsLuaTable(string.Empty),
+                    Does.Contain($"value = {expected},"));
+            });
+        }
     }
 }
