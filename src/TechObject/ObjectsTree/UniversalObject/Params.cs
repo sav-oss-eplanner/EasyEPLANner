@@ -290,8 +290,7 @@ namespace TechObject
             if (newParam != null)
             {
                 string newName = newParam.GetName();
-                string newValueStr = newParam.GetValue();
-                double newValue = Convert.ToDouble(newValueStr);
+                bool isNumber = newParam.TryGetNumber(out double newValue);
                 string newMeter = newParam.GetMeter();
                 string luaName = newParam.GetNameLua();
                 string newNameLua = HaveSameLuaName(luaName)? "P" : luaName;
@@ -300,6 +299,12 @@ namespace TechObject
                 var newPar = new Param(GetIdx, newName, IsRuntimeParameters,
                     newValue, newMeter, newNameLua, useOperation);
                 newPar.Parent = this;
+
+                if (!isNumber)
+                {
+                    // Прочерк примет только типовой объект
+                    newPar.ValueItem?.SetNewValue(newParam.GetValue());
+                }
 
                 if (useOperation)
                 {
@@ -368,8 +373,7 @@ namespace TechObject
             if (objectsNotNull)
             {
                 string newName = (copyObject as Param).GetName();
-                string newValueStr = (copyObject as Param).GetValue();
-                double newValue = Convert.ToDouble(newValueStr);
+                bool isNumber = copiedObject.TryGetNumber(out double newValue);
                 string newMeter = (copyObject as Param).GetMeter();
                 string newNameLua = (copyObject as Param).GetNameLua();
                 bool useOperation = (copyObject as Param).IsUseOperation;
@@ -377,6 +381,12 @@ namespace TechObject
                 var newPar = new Param(GetIdx, newName, IsRuntimeParameters,
                     newValue, newMeter, newNameLua, useOperation);
                 newPar.Parent = this;
+
+                if (!isNumber)
+                {
+                    // Прочерк примет только типовой объект
+                    newPar.ValueItem?.SetNewValue(copiedObject.GetValue());
+                }
 
                 if (useOperation)
                 {

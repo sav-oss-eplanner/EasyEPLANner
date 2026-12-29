@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -26,6 +27,59 @@ namespace EasyEplannerTests
             Assert.IsNotNull(param);
             Assert.AreEqual(expectedValue, param.GetValue());
         }
+
+        [TestCase("ru-RU")]
+        [TestCase("en-US")]
+        public void ReplaceAndInsertCopy_FractionalValue_KeepsValue(string culture)
+        {
+            const double value = 123456.75;
+            var previousCulture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = new CultureInfo(culture);
+                var source = new ParamsManager();
+                var param = source.AddFloatParam("Имя", value, "c", "NAME");
+                var target = CreateTechObject().GetParamsManager();
+
+                target.Replace(target, source);
+                var inserted = (Param)CreateTechObject().GetParamsManager()
+                    .Float.InsertCopy(param);
+
+                Assert.Multiple(() =>
+                {
+                    Assert.AreEqual("123456.75",
+                        target.Float.GetParam("NAME").GetValue());
+                    Assert.AreEqual("123456.75", inserted.GetValue());
+                });
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = previousCulture;
+            }
+        }
+
+        [Test]
+        public void InsertCopyAndReplace_GenericParameterWithoutValue_DoesNotThrow()
+        {
+            var generic = new GenericTechObject("", 2, "OBJ", -1, "", "",
+                new BaseTechObject());
+            var param = generic.GetParamsManager()
+                .AddParam(ParamsManager.ParFloatLuaName, "Имя", "-", "c", "NAME");
+            Assert.AreEqual("-", param.GetValue());
+            var parameters = CreateTechObject().GetParamsManager().Float;
+
+            var inserted = (Param)parameters.InsertCopy(param);
+            var replaced = (Param)parameters.Replace(inserted, param);
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual("0", inserted.GetValue());
+                Assert.AreEqual("0", replaced.GetValue());
+            });
+        }
+
+        private static TechObject.TechObject CreateTechObject() =>
+            new TechObject.TechObject("", GetN => 1, 1, 2, "OBJ", -1, "", "", null);
 
         [Test]
         public void Autocomplete()

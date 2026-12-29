@@ -302,7 +302,8 @@ namespace TechObject
                     foreach (var par in parGroup.Items.OfType<Param>())
                     {
                         Param addedParam = AddParam(parGroup.LuaName,
-                            par.GetName(), float.Parse(par.GetValue()),
+                            par.GetName(), par.TryGetNumber(out double value) ?
+                            value : par.GetValue(),
                             par.GetMeter(), par.GetNameLua());
                         addedParam.SetOperationN(par.GetOperationN());
                     }
