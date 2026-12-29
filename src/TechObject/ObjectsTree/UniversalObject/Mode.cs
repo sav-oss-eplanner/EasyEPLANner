@@ -605,6 +605,13 @@ namespace TechObject
             if (statesNotNull)
             {
                 State newState = copiedState.Clone(this);
+                foreach (var state in new[] { newState, selectedState })
+                {
+                    // Копия не получает точку запуска: в объекте она одна
+                    if (state.IsRunPoint)
+                        state.ResetRunPoint();
+                }
+
                 if (newState.Name != selectedState.Name)
                 {
                     newState.Name = selectedState.Name;

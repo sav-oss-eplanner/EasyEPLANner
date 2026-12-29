@@ -31,6 +31,10 @@ namespace TechObject
 
             clone.Modes.ForEach(mode => mode.ValueChanged += (sender) => clone.OnValueChanged(sender));
 
+            clone.RunPointState = clone.modes
+                .SelectMany(mode => mode.States)
+                .FirstOrDefault(state => state.IsRunPoint);
+
             return clone;
         }
 
@@ -305,6 +309,8 @@ namespace TechObject
             var mode = child as Mode;
             if (mode != null)
             {
+                ResetRunPoint(mode);
+
                 int idx = modes.IndexOf(mode) + 1;
                 TechObjectManager.GetInstance().ChangeModeNum(owner, idx, -1);
                 modes.Remove(mode);
@@ -385,12 +391,27 @@ namespace TechObject
             Editor.Editor.GetInstance().RefreshObject(this);
         }
 
+        /// <summary>
+        /// Сбросить точку запуска в состояниях операции
+        /// </summary>
+        /// <remarks>
+        /// В объекте может быть только одна точка запуска, поэтому копия
+        /// операции ее не получает.
+        /// </remarks>
+        private static void ResetRunPoint(Mode mode)
+        {
+            mode.States.FindAll(state => state.IsRunPoint)
+                .ForEach(state => state.ResetRunPoint());
+        }
+
         override public ITreeViewItem Replace(object child, object copyObject)
         {
             if (!(child is Mode targetOperation && copyObject is Mode copiedOperation))
                 return null;
 
             Mode newOperation = copiedOperation.Clone(GetModeN, this, copiedOperation.Name);
+            ResetRunPoint(newOperation);
+            ResetRunPoint(targetOperation);
 
             if (owner.BaseTechObject.BaseOperationsList.Count > 0 &&
                 !Owner.BaseTechObject.BaseOperationsList.Contains(copiedOperation.BaseOperation.Name) ||
@@ -450,6 +471,7 @@ namespace TechObject
                 return null;
 
             Mode newOperation = copiedOperation.Clone(GetModeN, this);
+            ResetRunPoint(newOperation);
 
             if (owner.BaseTechObject.BaseOperationsList.Count > 0 &&
                 !Owner.BaseTechObject.BaseOperationsList.Contains(copiedOperation.BaseOperation.Name) ||
