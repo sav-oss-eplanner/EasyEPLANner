@@ -11,6 +11,54 @@ namespace EasyEplannerTests
 {
     public class ParamsManagerTest
     {
+        [TestCase(ParamsManager.ParFloatRuntimeLuaName)]
+        [TestCase(ParamsManager.ParUintLuaName)]
+        [TestCase(ParamsManager.ParUintRuntimeLuaName)]
+        public void UpdateOnGenericTechObject_UpdatesEachGroupFromTheSameGroup(
+            string group)
+        {
+            var generic = new ParamsManager();
+            generic.AddParam(ParamsManager.ParFloatLuaName, "Float", 1, "c", "FLOAT");
+            generic.AddParam(group, "Новое имя", 0, "c", "NAME");
+            var inherited = new ParamsManager();
+            inherited.AddParam(group, "Старое имя", 0, "шт", "NAME");
+
+            inherited.UpdateOnGenericTechObject(generic);
+
+            var parameters = GetGroup(inherited, group);
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual(1, parameters.Parameters.Count());
+                Assert.AreEqual("NAME", parameters.GetParam(0).GetNameLua());
+                Assert.AreEqual("Новое имя", parameters.GetParam(0).GetName());
+            });
+        }
+
+        [TestCase(ParamsManager.ParFloatRuntimeLuaName)]
+        [TestCase(ParamsManager.ParUintLuaName)]
+        [TestCase(ParamsManager.ParUintRuntimeLuaName)]
+        public void CreateGenericByTechObjects_CreatesMissingGroup(string group)
+        {
+            var sources = new[] { new ParamsManager(), new ParamsManager() };
+            foreach (var source in sources)
+                source.AddParam(group, "Имя", 0, "c", "NAME");
+            var generic = new ParamsManager();
+
+            generic.CreateGenericByTechObjects(sources);
+
+            var parameters = GetGroup(generic, group);
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual("NAME", parameters.GetParam(0).GetNameLua());
+                Assert.AreEqual(
+                    GetGroup(sources[0], group).SaveAsLuaTable(""),
+                    parameters.SaveAsLuaTable(""));
+            });
+        }
+
+        private static Params GetGroup(ParamsManager paramsManager,
+            string luaName) => paramsManager.Items.OfType<Params>()
+                .Single(group => group.LuaName == luaName);
 
         [TestCase(ParamsManager.ParFloatLuaName, 1.2, "1.2")]
         [TestCase(ParamsManager.ParFloatRuntimeLuaName, 1.5, "0")]

@@ -438,7 +438,8 @@ namespace TechObject
                         return;
                 }
 
-                var newGenericParam = AddParam(new Param(GetIdx, refParameter.GetName(), false, 0, "", refParameter.GetNameLua(), true));
+                var newGenericParam = AddParam(new Param(GetIdx, refParameter.GetName(),
+                    refParameter.ValueItem is null, 0, "", refParameter.GetNameLua(), refParameter.IsUseOperation));
                 newGenericParam.CreateGenericByTechObjects(paramsList.Select(pars => pars.parameters[parId]));
             }
         }
