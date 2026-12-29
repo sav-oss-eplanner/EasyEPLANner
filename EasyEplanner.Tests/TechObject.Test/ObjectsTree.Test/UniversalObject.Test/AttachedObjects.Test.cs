@@ -231,5 +231,52 @@ namespace TechObjectTests
                 Assert.AreEqual("", attachedObj.CheckBindingToUnit());
             });
         }
+
+        [TestCase("5 6", "1 2 3", "1 2 3")]
+        [TestCase("3 6", "1 2 3", "3 1 2")]
+        [TestCase("2 1", "1 2 3", "2 1 3")]
+        [TestCase("", "1 2", "1 2")]
+        [TestCase("1 2 3", "3 1", "3 1")]
+        public void MoveNewValuesInTheEndOfString_RemovesOldValuesNotInNew(
+            string oldValue, string newValue, string expected)
+        {
+            var techObject = new TechObject.TechObject("", GetN => 1, 1, 1, "",
+                -1, "", "", null);
+
+            var result = typeof(AttachedObjects).GetMethod(
+                "MoveNewValuesInTheEndOfString",
+                System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Instance)
+                .Invoke(techObject.AttachedObjects,
+                    new object[] { newValue, oldValue });
+
+            Assert.AreEqual(expected, result);
+        }
+
+        [TestCase(false, "")]
+        [TestCase(true, "2")]
+        public void GetValidTechObjNums_MutualBinding_CheckedOnlyForTechObject(
+            bool isGeneric, string expected)
+        {
+            const int selectedObject = 1;
+            var aggregate = new TechObject.TechObject("", GetN => 2, 1, 1, "",
+                -1, "", "", new BaseTechObject() { S88Level = 2 });
+            aggregate.AttachedObjects.SetValue($"{selectedObject}");
+            var strategy = new AttachedWithInitStrategy("", "",
+                new List<BaseTechObjectManager.ObjectType>
+                {
+                    BaseTechObjectManager.ObjectType.Aggregate
+                });
+            typeof(BaseStrategy).GetField("techObjectManager",
+                System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Instance)
+                .SetValue(strategy, Mock.Of<ITechObjectManager>(m =>
+                    m.GetTObject(2) == aggregate));
+
+            var numbers = strategy.GetValidTechObjNums("2", selectedObject,
+                isGeneric);
+
+            Assert.AreEqual(expected, string.Join(" ", numbers));
+        }
     }
 }
