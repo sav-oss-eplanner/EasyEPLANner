@@ -736,6 +736,11 @@ namespace TechObject
         /// </summary>
         protected ObjectProperty cooperParamNumber;
 
+        /// <summary>
+        /// Параметр совместного перехода шагов не задан.
+        /// </summary>
+        private const int emptyCooperParamNumber = -1;
+
         public string Name
         {
             get
@@ -769,6 +774,7 @@ namespace TechObject
             errors += CheckObjectName(shortObjName, fullobjName);
             errors += CheckBaseTechObject(fullobjName);
             errors += CheckNameEplan(fullobjName);
+            errors += CheckCooperParamNumber(fullobjName);
             errors += CheckModes();
             errors += GetParamsManager().Check(fullobjName);
 
@@ -836,6 +842,28 @@ namespace TechObject
             }
 
             return string.Empty;
+        }
+
+        /// <summary>
+        /// Проверить параметр времени совместного перехода шагов.
+        /// Если такого параметра нет, значение сбрасывается.
+        /// </summary>
+        /// <param name="objName">Имя объекта</param>
+        /// <returns>Ошибки</returns>
+        private string CheckCooperParamNumber(string objName)
+        {
+            int paramNumber = CooperParamNumber;
+            if (paramNumber == emptyCooperParamNumber ||
+                paramNumber > 0 &&
+                paramsManager.Float.GetParam(paramNumber - 1) != null)
+            {
+                return string.Empty;
+            }
+
+            cooperParamNumber.SetNewValue(emptyCooperParamNumber.ToString());
+            return $"\"{objName}\": в поле \"{cooperParamNumber.Name}\" " +
+                $"указан несуществующий параметр {paramNumber}. " +
+                $"Значение сброшено.\n";
         }
 
         /// <summary>
