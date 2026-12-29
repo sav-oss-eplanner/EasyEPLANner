@@ -313,6 +313,12 @@ namespace TechObject
             systemParams.SetUpFromBaseTechObject(BaseTechObject.SystemParams);
             ModesManager.SetUpFromBaseTechObject(BaseTechObject);
             paramsManager.SetUpFromBaseTechObject(BaseTechObject.ParamsManager);
+
+            // У нового объекта, в отличие от прочитанного из файла, ждать
+            // больше нечего: имена в доп. свойствах можно сразу проверять.
+            // Объекту из группы параметры типового добавляет GenericGroup.
+            if (GenericTechObject is null)
+                paramsManager.CompleteInit();
         }
 
         public void UpdateOnGenericTechObject(GenericTechObject genericTechObject)

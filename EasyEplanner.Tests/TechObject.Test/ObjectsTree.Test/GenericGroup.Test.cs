@@ -225,6 +225,37 @@ namespace TechObjectTests
         }
 
         [Test]
+        public void Insert_ExtraPropertyWithParameter_IsDisplayedAndChecked()
+        {
+            var baseTechObject = new BaseTechObject { Name = "Танк" };
+            baseTechObject.AddBaseOperation("OPERATION", "Операция", 0)
+                .AddActiveParameter("CONCENTRATION", "Концентрация", "")
+                .AddDisplayObject(nameof(BaseParameter.DisplayObject.Parameters));
+            var techObjectManager = Mock.Of<ITechObjectManager>(m =>
+                m.TechObjects == new List<TechObject.TechObject>() &&
+                m.GenericTechObjects == new List<GenericTechObject>());
+            var baseObject = new BaseObject("Танк", techObjectManager);
+            typeof(BaseObject).GetField("baseTechObject",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .SetValue(baseObject, baseTechObject);
+
+            var genericGroup = (GenericGroup)baseObject.CreateNewGenericGroup();
+            var generic = genericGroup.GenericTechObject;
+            generic.GetParamsManager().AddFloatParam("Продукт", 1, "", "PRODUCT");
+            generic.ModesManager.AddMode("Операция", "OPERATION")
+                .BaseOperation.Properties[0].SetNewValue("PRODUCT");
+
+            var techObject = (TechObject.TechObject)genericGroup.Insert();
+            var property = techObject.ModesManager.Modes[0]
+                .BaseOperation.Properties[0];
+            Assert.AreEqual("1. PRODUCT", property.DisplayText[1]);
+
+            property.SetNewValue("UNKNOWN");
+            property.Check();
+            Assert.AreEqual("", property.Value);
+        }
+
+        [Test]
         public void Insert_SingleInstanceBaseObject_BlocksSecondInstance()
         {
             var techObjects = new List<TechObject.TechObject>();

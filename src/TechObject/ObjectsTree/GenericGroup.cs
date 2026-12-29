@@ -200,6 +200,7 @@ namespace TechObject
             techObject.AddParent(this);
 
             genericTechObject.Update();
+            techObject.GetParamsManager().CompleteInit();
             return techObject;
         }
 

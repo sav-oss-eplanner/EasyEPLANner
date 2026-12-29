@@ -128,6 +128,26 @@ namespace EasyEplannerTests.TechObjectTest.ObjectsTreeTest.UniversalObjecsTest
             Assert.AreSame(replaced, techObject1.AttachedObjects);
         }
 
+        [TestCase("Будет", "")]
+        [TestCase("PRODUCT", "PRODUCT")]
+        public void Check_NewObject_ResetsUnknownParameterInExtraProperty(
+            string value, string expected)
+        {
+            var techObject = new TechObject.TechObject("", GetN => 1, 1, 2,
+                "OBJ", -1, "", "", new BaseTechObject());
+            techObject.SetUpFromBaseTechObject();
+            techObject.GetParamsManager().AddFloatParam("", 1, "", "PRODUCT");
+            var property = techObject.ModesManager.AddMode("Операция", "")
+                .BaseOperation.AddActiveParameter("CONCENTRATION", "", "");
+            property.AddDisplayObject(
+                nameof(BaseParameter.DisplayObject.Parameters));
+            property.SetNewValue(value);
+
+            property.Check();
+
+            Assert.AreEqual(expected, property.Value);
+        }
+
         [Test]
         public void Replace_Empty()
         {
