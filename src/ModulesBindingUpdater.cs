@@ -319,6 +319,22 @@ namespace EasyEPlanner
         }
 
         /// <summary>
+        /// Проверка номера клеммы функции
+        /// </summary>
+        /// <remarks>
+        /// У функции без номера (например, у самого модуля) свойство пустое,
+        /// и ToInt() возвращает для него 0. Такая функция не должна
+        /// считаться клеммой 0, с которой начинаются модули IO-Link.
+        /// </remarks>
+        /// <param name="function">Функция</param>
+        /// <param name="clamp">Номер клеммы</param>
+        /// <returns></returns>
+        private static bool HasClampNumber(Function function, int clamp)
+        {
+            return new EplanFunction(function).ClampNumber == clamp;
+        }
+
+        /// <summary>
         /// Синхронизация привязки к устройству
         /// </summary>
         /// <param name="functionalText">Обновленный функциональный текст
@@ -339,8 +355,7 @@ namespace EasyEPlanner
             var clampFunction = placedFunctions.
                         Where(x => x.Page.PageType ==
                         DocumentTypeManager.DocumentType.Circuit).
-                        FirstOrDefault(x => x.Properties.
-                        FUNC_ADDITIONALIDENTIFYINGNAMEPART.ToInt() == clamp);
+                        FirstOrDefault(x => HasClampNumber(x, clamp));
 
             // Если null - клеммы нет на схеме.
             if (clampFunction != null)
@@ -907,8 +922,7 @@ namespace EasyEPlanner
                 Where(x => x.Page.PageType == documentType &&
                 x.FunctionDefinition.Name.GetString(ISOCode.Language.L_ru_RU).
                 Contains(ClampFunctionDefenitionName)).
-                FirstOrDefault(y => y.Properties.
-                FUNC_ADDITIONALIDENTIFYINGNAMEPART.ToInt() == clamp);
+                FirstOrDefault(y => HasClampNumber(y, clamp));
 
             // Если null - клеммы нет на схеме.
             if (clampFunction != null)
