@@ -227,16 +227,16 @@ namespace EasyEPlanner
 
                 oAction?.Execute(ctx);
 
-                AttemptRestoreWindow(oAMnr.FindAction(nameof(ShowTechObjectsAction)),
+                AttemptRestoreWindow(new ShowTechObjectsAction(),
                     ctx, "show_obj_window");
 
-                AttemptRestoreWindow(oAMnr.FindAction(nameof(ShowDevicesNewAction)),
+                AttemptRestoreWindow(new ShowDevicesNewAction(),
                     ctx, EasyEPlanner.Devices.View.DevicesViewControl.CfgShowWindowKey);
 
-                AttemptRestoreWindow(oAMnr.FindAction(nameof(ShowBindingAction)),
+                AttemptRestoreWindow(new ShowBindingAction(),
                     ctx, EasyEPlanner.Binding.View.BindingViewControl.CfgShowWindowKey);
 
-                AttemptRestoreWindow(oAMnr.FindAction(nameof(ShowPlcAction)),
+                AttemptRestoreWindow(new ShowPlcAction(),
                     ctx, IOViewControl.CfgShowWindowKey);
 
                 // Проект открыт, ставим флаг в изначальное состояние.
@@ -249,11 +249,16 @@ namespace EasyEPlanner
         /// <summary>
         /// Восстановить окно при необходимости
         /// </summary>
+        /// <remarks>
+        /// Действие вызывается напрямую, а не через ActionManager: после
+        /// обновления надстройки новое действие может отсутствовать в наборе
+        /// функций EPLAN, и поиск завершается системной ошибкой S085021.
+        /// </remarks>
         /// <param name="action">Действие по открытию окна</param>
         /// <param name="ctx">Контекст запуска действия</param>
         /// <param name="cfgWindowKey">Ключ в конфигурации</param>
         private static void AttemptRestoreWindow(
-            Eplan.EplApi.ApplicationFramework.Action action,
+            IEplAction action,
             ActionCallingContext ctx,
             string cfgWindowKey)
         {
