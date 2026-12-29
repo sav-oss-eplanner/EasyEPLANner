@@ -132,7 +132,7 @@ namespace Editor
 
                     double v = (double)value;
                     return new string[] { "",
-                        string.Format( provider, "{0:0.##}", v ) };
+                        string.Format( provider, "{0:0.###############}", v ) };
                 }
 
                 return new string[] { "", value.ToString() };
