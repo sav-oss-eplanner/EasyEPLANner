@@ -143,7 +143,8 @@ function proc_system_params(par, obj)
     if type (par) == "table" then
         for luaName, param in pairs(par) do
             local parValue = param.value
-            obj:SetSystemParameter(luaName, parValue)
+            obj:SetSystemParameter(luaName, tostring(parValue),
+                type(parValue))
         end
     end
 end
