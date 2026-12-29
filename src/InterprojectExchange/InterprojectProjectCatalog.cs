@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 
 namespace InterprojectExchange
 {
@@ -67,8 +68,29 @@ namespace InterprojectExchange
 
                 EnsureBuilt();
                 return _projectNameToFolder.TryGetValue(projectName,
-                    out projectFolder);
+                    out projectFolder) ||
+                    TryGetFolderIgnoringSpaces(projectName, out projectFolder);
             }
+        }
+
+        /// <summary>
+        /// Найти каталог, не различая пробел и дефис: надстройка сохраняет
+        /// проект "X1 Имя" под именем "X1-Имя".
+        /// </summary>
+        private static bool TryGetFolderIgnoringSpaces(string projectName,
+            out string projectFolder)
+        {
+            string Normalize(string name) => name.Replace(' ', '-');
+
+            string[] folders = _projectNameToFolder
+                .Where(pair => Normalize(pair.Key) == Normalize(projectName))
+                .Select(pair => pair.Value)
+                .Distinct()
+                .ToArray();
+
+            // Несколько похожих имен: какой каталог нужен, неизвестно
+            projectFolder = folders.Length == 1 ? folders[0] : null;
+            return projectFolder != null;
         }
 
         [ExcludeFromCodeCoverage]

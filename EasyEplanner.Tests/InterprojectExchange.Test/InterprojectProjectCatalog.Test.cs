@@ -22,6 +22,27 @@ namespace Tests.InterprojectExchangeTest
         }
 
         [Test]
+        public void TryGetProjectFolder_SpaceInsteadOfHyphen_FindsOnlyUniqueProject()
+        {
+            InterprojectProjectCatalog.BuildIndexFromRoots(new string[0]);
+            InterprojectProjectCatalog.Register(ProjectFolder, "X1 Имя");
+
+            Assert.Multiple(() =>
+            {
+                Assert.IsTrue(InterprojectProjectCatalog.TryGetProjectFolder(
+                    "X1-Имя", out string resolved));
+                Assert.AreEqual(ProjectFolder, resolved);
+                Assert.IsFalse(InterprojectProjectCatalog.TryGetProjectFolder(
+                    "X2-Имя", out _));
+            });
+
+            InterprojectProjectCatalog.Register(ProjectFolder + "2", "X1-Имя 2");
+            InterprojectProjectCatalog.Register(ProjectFolder + "3", "X1 Имя-2");
+            Assert.IsFalse(InterprojectProjectCatalog.TryGetProjectFolder(
+                "X1-Имя-2", out _));
+        }
+
+        [Test]
         public void Register_AllowsLookupWithoutRescan()
         {
             InterprojectProjectCatalog.Register(ProjectFolder, "project");

@@ -302,6 +302,61 @@ namespace Tests.InterprojectExchangeTest
         }
 
         [Test]
+        public void LoadProjectsData_PacNameDiffersFromExchangeName_LoadsToSameModel()
+        {
+            const string pacName = "X1 Имя";
+            const string exchangeName = "X1-Имя";
+            string altRoot = InterprojectCatalogTestHelper.CreateProjectTree(pacName);
+            string altFolder = Path.GetFullPath(Path.Combine(altRoot, pacName));
+            File.WriteAllText(Path.Combine(altFolder, "main.io.lua"),
+                $"PAC_name = '{pacName}'\n" +
+                "nodes = { { ntype = 201, IP = '10.0.0.1' } }\n" +
+                "devices = { { name = 'A1DI1', descr = '', dtype = 6, subtype = 1 } }\n");
+
+            try
+            {
+                var starter = new InterprojectExchangeStarter();
+                InterprojectProjectCatalog.Register(ProjectFolder, "project");
+                InterprojectProjectCatalog.Register(altFolder, exchangeName);
+                starter.CreateMainModel().ProjectName = "project";
+                starter.CreateModel().ProjectName = exchangeName;
+
+                InterprojectExchangeStarterTestHelper.InvokeLoadProjectsData(
+                    starter, ProjectFolder, "project");
+
+                var altModel = starter.GetModel(exchangeName);
+                Assert.Multiple(() =>
+                {
+                    Assert.IsTrue(altModel.Loaded);
+                    Assert.AreEqual(1, altModel.Devices.Count);
+                    Assert.AreEqual(altFolder, altModel.PathToProject);
+                    Assert.IsNull(starter.GetModel(pacName));
+                });
+            }
+            finally
+            {
+                InterprojectCatalogTestHelper.DeleteTree(altRoot);
+            }
+        }
+
+        [TestCase("X1 Имя", "X1-Имя", "символ 3: \" \" (U+0020) и \"-\" (U+002D)")]
+        [TestCase("MCA1", "МСА1", "символ 1: \"M\" (U+004D) и \"М\" (U+041C)")]
+        [TestCase("BR1", "BR1-МСА", "символ 4: конец имени и \"-\" (U+002D)")]
+        public void GetProjectNameMismatchMessage_ShowsNamesAndFirstDifference(
+            string pacName, string folderName, string expectedDifference)
+        {
+            string message = InterprojectExchangeStarter
+                .GetProjectNameMismatchMessage(pacName, folderName);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(message, Does.Contain($"\"{pacName}\""));
+                Assert.That(message, Does.Contain($"\"{folderName}\""));
+                Assert.That(message, Does.Contain(expectedDifference));
+            });
+        }
+
+        [Test]
         public void LoadProjectsData_AddsNotOpened_WhenMainIoMissing()
         {
             string tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
