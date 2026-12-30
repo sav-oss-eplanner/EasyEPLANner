@@ -381,8 +381,11 @@ namespace TechObject
         {
             if (genericAction is null)
             {
-                deviceIndex.AddRange(genericDeviceIndex);
+                // Исключенные устройства не возвращаем: пользователь убрал их
+                // из этого объекта, и в шаге их быть не должно.
+                deviceIndex.AddRange(GenericDevicesIndexAfterExclude);
                 genericDeviceIndex.Clear();
+                excludedGenericDeviceIndex.Clear();
                 return;
             }
 
