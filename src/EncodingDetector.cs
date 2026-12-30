@@ -8,37 +8,33 @@ namespace EasyEPlanner
     /// </summary>
     public static class EncodingDetector
     {
+        /// <summary>
+        /// Определить кодировку файла: UTF-8 или Windows-1251
+        /// </summary>
+        /// <remarks>
+        /// Файл проверяется в памяти. Временный файл не используется: у двух
+        /// открытых EPLAN он был бы общим, и они мешали бы друг другу.
+        /// </remarks>
+        /// <param name="pathToFile">Путь к файлу</param>
+        /// <returns>UTF-8, если файла нет</returns>
         public static Encoding DetectFileEncoding(string pathToFile)
         {
-            if(File.Exists(pathToFile))
-            {
-                var baseFileInfo = new FileInfo(pathToFile);
-                long fileSize = baseFileInfo.Length;
-
-                var utf8FileReader = new StreamReader(pathToFile,
-                    UTF8);
-                string utf8FileData = utf8FileReader.ReadToEnd();
-                utf8FileReader.Close();
-                const string utf8FileName = "testUTF8.lua";
-                string tempPath = Path.GetTempPath();
-                string pathToTempFile = Path.Combine(tempPath, utf8FileName);
-                File.WriteAllText(pathToTempFile, utf8FileData, UTF8);
-                var utf8FileInfo = new FileInfo(pathToTempFile);
-                long utf8FileSize = utf8FileInfo.Length;
-                File.Delete(pathToTempFile);
-
-                if(fileSize == utf8FileSize)
-                {
-                    return UTF8;
-                }
-                else
-                {
-                    return Windows1251;
-                }
-            }
-            else
+            if (!File.Exists(pathToFile))
             {
                 return UTF8;
+            }
+
+            try
+            {
+                // Строгая проверка: в тексте Windows-1251 с русскими буквами
+                // встречаются последовательности, недопустимые в UTF-8.
+                new UTF8Encoding(false, throwOnInvalidBytes: true)
+                    .GetCharCount(File.ReadAllBytes(pathToFile));
+                return UTF8;
+            }
+            catch (DecoderFallbackException)
+            {
+                return Windows1251;
             }
         }
 
