@@ -350,6 +350,13 @@ namespace EasyEPlanner.Binding.View
             }
         }
 
+        /// <summary>
+        /// Перерисовать флажки во всех ветках дерева
+        /// </summary>
+        /// <remarks>
+        /// Нужно, когда можно выбрать только одно значение: новый флажок
+        /// снимает прежний, а он может быть в другой ветке.
+        /// </remarks>
         private void RefreshAllVisibleRows()
         {
             bindingTree.BeginUpdate();

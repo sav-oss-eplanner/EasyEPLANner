@@ -645,6 +645,8 @@ namespace EasyEPlanner.Binding.Tests
         public void ShowEditorBinding_OperationExtraProperty_SingleSelectForParameters(
             BaseParameter.DisplayObject displayObject, bool expected)
         {
+            // Параметр в доп. свойстве операции один, а сигналов может быть
+            // несколько, поэтому для них режим не меняется.
             var context = new BindingViewModel(null);
             var property = new ActiveParameter("p", "Свойство", "",
                 new List<BaseParameter.DisplayObject> { displayObject })
@@ -660,6 +662,8 @@ namespace EasyEPlanner.Binding.Tests
         [Test]
         public void SetItemCheckState_ExtraPropertyParameters_KeepsOnlyNewParameter()
         {
+            // Раньше в окне отмечались оба параметра, а в свойство попадал
+            // последний по порядку в дереве, а не последний выбранный.
             var context = new BindingViewModel(null);
             context.ShowEditorBinding(new ActiveParameter("p", "Свойство", "",
                 new List<BaseParameter.DisplayObject>
@@ -673,6 +677,8 @@ namespace EasyEPlanner.Binding.Tests
             context.OnSetStringValue = value => result = value;
 
             var parameters = new Params("Параметры", "par", false, "P");
+            // Узлы добавляем вручную: дерево строится по параметрам объекта,
+            // а у этого свойства объекта нет.
             var root = (BindingRoot)context.Root;
             var nodes = new[] { "FIRST", "SECOND" }
                 .Select(name => new BindingParameterNode(context, root,

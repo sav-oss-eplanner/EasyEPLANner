@@ -219,6 +219,13 @@ namespace EasyEPlanner.Binding.ViewModel
         public bool SingleSelectInGroup =>
             AttachedEditType is BindingAttachedEditType.AttachedAgregatesToUnit;
 
+        /// <summary>
+        /// В доп. свойстве может быть только одно значение
+        /// </summary>
+        /// <remarks>
+        /// Свойство хранит последнее значение из списка, поэтому при выборе
+        /// нескольких параметров остальные терялись бы без предупреждения.
+        /// </remarks>
         private static bool IsSingleValueParameter(ITreeViewItem item,
             BindingContentKind kind) =>
             item is ActiveParameter parameter &&
