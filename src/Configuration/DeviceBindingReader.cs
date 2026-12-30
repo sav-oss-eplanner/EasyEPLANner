@@ -478,6 +478,10 @@ namespace EasyEPlanner
             var devices = descriptionMatches.Cast<Match>().Select(match => deviceManager.GetDevice(match.Groups["name"].Value));
             foreach (var device in devices)
             {
+                // Для устройства, которого нет в проекте, менеджер возвращает
+                // заглушку: ошибки нет, а привязка теряется. Сообщаем об этом.
+                // Номер увеличиваем и здесь: по нему берется действие канала
+                // следующего устройства.
                 string missingDeviceError = CheckBindedDeviceExists(
                     deviceManager, device,
                     $"{module.Function.VisibleName}:{clamp:00}");

@@ -195,6 +195,7 @@ namespace EasyEplannerTests.ConfigurationTest
 
             Assert.Multiple(() =>
             {
+                // Устройство есть в списке проекта: ошибки нет.
                 deviceManagerMock.Setup(m => m.GetDeviceIndex(valve)).Returns(0);
                 Assert.AreEqual(string.Empty,
                     DeviceBindingReader.CheckBindedDeviceExists(deviceManagerMock.Object, valve, "-A605:10"));
@@ -229,6 +230,8 @@ namespace EasyEplannerTests.ConfigurationTest
             var apiHelper = new ApiHelper();
             var deviceBindingReader = new DeviceBindingReader(
                 new ProjectHelper(apiHelper), apiHelper);
+            // Метод закрытый. Обычно его вызывает чтение проекта, для которого
+            // нужен запущенный EPLAN.
             var method = typeof(DeviceBindingReader).GetMethod("SetBind",
                 BindingFlags.NonPublic | BindingFlags.Instance);
 
