@@ -155,6 +155,8 @@ namespace Tests.EplanDevices
         [Test]
         public void Check_IOLinkFeedbackNotSet_UsesDefaultWithoutError()
         {
+            // Параметр в проекте не задан. Раньше проверка сообщала об ошибке,
+            // хотя у клапанов V для него есть значение по умолчанию.
             var device = GetRandomVCDevice();
             device.SetSubType(VC_IOLINK);
 
