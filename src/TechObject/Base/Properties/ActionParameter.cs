@@ -168,6 +168,8 @@ namespace TechObject
 
         public override BaseParameter Clone()
         {
+            // Без допустимых видов значений копия принимала бы только номер
+            // параметра.
             var newProperty = new ActionParameter(LuaName, Name,
                 OnlyParameterNumber, DisplayObjects);
             newProperty.SetNewValue(Value);

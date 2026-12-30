@@ -167,6 +167,8 @@ namespace EasyEplannerTests.TechObjectTest.ObjectsTreeTest.UniversalObjecsTest
         [Test]
         public void Clone_OperationProperties_BelongToClonedOperation()
         {
+            // Свойство копии ссылалось на операцию исходного объекта, и
+            // параметр искался в нем. У свойств внутри групп владельца не было.
             var techObject = new TechObject.TechObject("", GetN => 1, 1, 2,
                 "OBJ", -1, "", "", null);
             var operation = techObject.ModesManager.AddMode("Операция", "")
@@ -182,6 +184,7 @@ namespace EasyEplannerTests.TechObjectTest.ObjectsTreeTest.UniversalObjecsTest
 
             Assert.Multiple(() =>
             {
+                // Свойство, группа и свойство внутри группы
                 Assert.AreEqual(3, clonedOperation.Properties.Count);
                 foreach (var property in clonedOperation.Properties)
                 {
@@ -191,6 +194,7 @@ namespace EasyEplannerTests.TechObjectTest.ObjectsTreeTest.UniversalObjecsTest
                         property.LuaName);
                 }
 
+                // Изменение свойства копии должно дойти до копии объекта
                 clonedOperation.Properties[0].SetNewValue("1");
                 Assert.IsTrue(isChanged);
             });
@@ -199,6 +203,8 @@ namespace EasyEplannerTests.TechObjectTest.ObjectsTreeTest.UniversalObjecsTest
         [Test]
         public void Clone_Equipment_UsesParametersOfClonedObject()
         {
+            // Оборудование копии ссылалось на исходный объект: параметры
+            // искались в нем, а указанный параметр при копировании терялся.
             var techObject = new TechObject.TechObject("", GetN => 1, 1, 2,
                 "OBJ", -1, "", "", null);
             techObject.GetParamsManager().AddFloatParam("", 1, "", "OLD");
@@ -212,6 +218,7 @@ namespace EasyEplannerTests.TechObjectTest.ObjectsTreeTest.UniversalObjecsTest
             var parameter = clone.Equipment.GetDescendantsParameters()[0];
             Assert.AreEqual("OLD", parameter.Value);
 
+            // Параметра NEW в исходном объекте нет, он есть только в копии
             clone.GetParamsManager().AddFloatParam("", 1, "", "NEW");
             parameter.SetNewValue("NEW");
 

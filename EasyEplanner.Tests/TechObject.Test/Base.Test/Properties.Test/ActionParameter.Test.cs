@@ -146,6 +146,8 @@ namespace TechObjectTests
         [Test]
         public void Clone_KeepsAllowedValues()
         {
+            // Раньше копия принимала только параметры: в скопированном объекте
+            // нельзя было выбрать сигнал, а имя параметра заменялось номером.
             var parameter = new ActionParameter("pump_freq", "Задание", false,
                 new System.Collections.Generic.List<BaseParameter.DisplayObject>
                 {

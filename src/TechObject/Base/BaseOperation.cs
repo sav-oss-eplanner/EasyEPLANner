@@ -580,6 +580,8 @@ namespace TechObject
             operation.states = CloneStates(operation);
             operation.Parameters = new List<IBaseFloatParameter>(Parameters);
 
+            // Подписка нужна свойствам копии. Свойства исходной операции
+            // уже подписаны.
             operation.Properties.ForEach(prop => prop.ValueChanged +=
                 (sender) => operation.OnValueChanged(sender));
 
