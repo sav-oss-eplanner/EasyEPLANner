@@ -853,6 +853,8 @@ namespace TechObject
         private string CheckCooperParamNumber(string objName)
         {
             int paramNumber = CooperParamNumber;
+            // Номера параметров начинаются с 1, а индексы в списке - с 0.
+            // Пустое поле (-1) ошибкой не считается.
             if (paramNumber == emptyCooperParamNumber ||
                 paramNumber > 0 &&
                 paramsManager.Float.GetParam(paramNumber - 1) != null)

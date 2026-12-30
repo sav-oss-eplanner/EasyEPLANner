@@ -136,9 +136,14 @@ namespace EasyEplannerTests.TechObjectTest.ObjectsTreeTest.UniversalObjecsTest
             Assert.IsNull(techObject.Replace(0, 0));
         }
 
+        // В объекте один параметр, его номер 1.
+        // Поле не заполнено: это не ошибка
         [TestCase(-1, -1, false)]
+        // Параметр существует
         [TestCase(1, 1, false)]
+        // Параметра с таким номером нет
         [TestCase(2, -1, true)]
+        // Нумерация начинается с 1, отрицательных номеров, кроме -1, нет
         [TestCase(0, -1, true)]
         [TestCase(-5, -1, true)]
         public void Check_CooperParamNumber_ResetsNotExistingParameter(
