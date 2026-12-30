@@ -163,5 +163,70 @@ namespace EasyEplannerTests.TechObjectTest.ObjectsTreeTest.UniversalObjecsTest
 
             Assert.AreEqual(expected, techObject.GetNameForChannelBase());
         }
+
+        [Test]
+        public void Clone_OperationProperties_BelongToClonedOperation()
+        {
+            // Свойство копии ссылалось на операцию исходного объекта, и
+            // параметр искался в нем. У свойств внутри групп владельца не было.
+            var techObject = new TechObject.TechObject("", GetN => 1, 1, 2,
+                "OBJ", -1, "", "", null);
+            var operation = techObject.ModesManager.AddMode("Операция", "")
+                .BaseOperation;
+            operation.AddActiveParameter("PROPERTY", "Свойство", "");
+            operation.AddGroupParameter("GROUP", "Группа", true, true)
+                .AddActiveParameter("NESTED", "Вложенное свойство", "");
+
+            var clone = techObject.Clone(GetN => 2, 1, 2);
+            bool isChanged = false;
+            clone.ModesManager.ValueChanged += _ => isChanged = true;
+            var clonedOperation = clone.ModesManager.Modes[0].BaseOperation;
+
+            Assert.Multiple(() =>
+            {
+                // Свойство, группа и свойство внутри группы
+                Assert.AreEqual(3, clonedOperation.Properties.Count);
+                foreach (var property in clonedOperation.Properties)
+                {
+                    Assert.AreSame(clonedOperation, property.BaseOperation,
+                        property.LuaName);
+                    Assert.AreSame(clonedOperation, property.Owner,
+                        property.LuaName);
+                }
+
+                // Изменение свойства копии должно дойти до копии объекта
+                clonedOperation.Properties[0].SetNewValue("1");
+                Assert.IsTrue(isChanged);
+            });
+        }
+
+        [Test]
+        public void Clone_Equipment_UsesParametersOfClonedObject()
+        {
+            // Оборудование копии ссылалось на исходный объект: параметры
+            // искались в нем, а указанный параметр при копировании терялся.
+            var techObject = new TechObject.TechObject("", GetN => 1, 1, 2,
+                "OBJ", -1, "", "", null);
+            techObject.GetParamsManager().AddFloatParam("", 1, "", "OLD");
+            techObject.Equipment.AddItems(new List<BaseParameter>
+            {
+                new EquipmentParameter("SET_VALUE", "Задание")
+            });
+            techObject.Equipment.SetEquipmentValue("SET_VALUE", "OLD");
+
+            var clone = techObject.Clone(GetN => 2, 1, 2);
+            var parameter = clone.Equipment.GetDescendantsParameters()[0];
+            Assert.AreEqual("OLD", parameter.Value);
+
+            // Параметра NEW в исходном объекте нет, он есть только в копии
+            clone.GetParamsManager().AddFloatParam("", 1, "", "NEW");
+            parameter.SetNewValue("NEW");
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreSame(clone.Equipment, parameter.Owner);
+                Assert.AreEqual("NEW", parameter.Value);
+            });
+        }
     }
 }

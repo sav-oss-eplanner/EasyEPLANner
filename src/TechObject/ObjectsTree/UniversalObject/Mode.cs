@@ -114,6 +114,10 @@ namespace TechObject
             clone.getN = getN;
             clone.owner = newOwner;
             clone.baseOperation = baseOperation.Clone(clone);
+            // Без подписки изменение доп. свойства в копии не дошло бы до
+            // редактора.
+            if (clone.baseOperation is ITreeViewItem clonedBaseOperation)
+                clonedBaseOperation.ValueChanged += sender => clone.OnValueChanged(sender);
 
             if (name != string.Empty)
             {

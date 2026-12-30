@@ -142,5 +142,27 @@ namespace TechObjectTests
                 System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
                 .SetValue(null, DeviceManager.GetInstance());
         }
+
+        [Test]
+        public void Clone_KeepsAllowedValues()
+        {
+            // Раньше копия принимала только параметры: в скопированном объекте
+            // нельзя было выбрать сигнал, а имя параметра заменялось номером.
+            var parameter = new ActionParameter("pump_freq", "Задание", false,
+                new System.Collections.Generic.List<BaseParameter.DisplayObject>
+                {
+                    BaseParameter.DisplayObject.Parameters,
+                    BaseParameter.DisplayObject.Signals
+                });
+
+            var clone = (ActionParameter)parameter.Clone();
+
+            Assert.Multiple(() =>
+            {
+                Assert.IsFalse(clone.OnlyParameterNumber);
+                CollectionAssert.AreEqual(parameter.DisplayObjects,
+                    clone.DisplayObjects);
+            });
+        }
     }
 }
