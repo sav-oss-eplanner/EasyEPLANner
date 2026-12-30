@@ -86,6 +86,10 @@ namespace TechObject
             {
                 List<string> differenceInValues = newValues
                     .Except(oldValues).ToList();
+
+                // Порядок сохраняется только у оставшихся объектов. Номера,
+                // которых нет в новом значении, иначе остались бы в поле.
+                oldValues.RemoveAll(value => !newValues.Contains(value));
                 foreach(var diffValue in differenceInValues)
                 {
                     oldValues.Add(diffValue);
@@ -753,7 +757,9 @@ namespace TechObject
                     if (attachedObject is null || attachedObject.BaseTechObject is null)
                         return new List<int>();
 
-                    if (isGeneric || 
+                    // Типовые объекты нумеруются отдельно, и номер типового
+                    // может совпасть с номером обычного объекта.
+                    if (!isGeneric &&
                         attachedObject.AttachedObjects.Value.Split(' ').Where(n => int.TryParse(n, out _))
                         .Select(int.Parse).Contains(selectedObjNum))
                         continue;
