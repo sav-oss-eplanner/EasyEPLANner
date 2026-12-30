@@ -8,6 +8,15 @@ namespace EasyEPlanner
     /// </summary>
     public static class EncodingDetector
     {
+        /// <summary>
+        /// Определить кодировку файла: UTF-8 или Windows-1251
+        /// </summary>
+        /// <remarks>
+        /// Файл проверяется в памяти. Временный файл не используется: у двух
+        /// открытых EPLAN он был бы общим, и они мешали бы друг другу.
+        /// </remarks>
+        /// <param name="pathToFile">Путь к файлу</param>
+        /// <returns>UTF-8, если файла нет</returns>
         public static Encoding DetectFileEncoding(string pathToFile)
         {
             if (!File.Exists(pathToFile))

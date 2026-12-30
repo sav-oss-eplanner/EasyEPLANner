@@ -7,6 +7,10 @@ namespace EasyEplannerTests
 {
     public class EncodingDetectorTest
     {
+        /// <summary>
+        /// В тексте есть русские буквы: файл только из латинских символов
+        /// выглядит одинаково в обеих кодировках
+        /// </summary>
         private const string Text = "name = 'Танк №1'";
 
         private string path;
@@ -18,6 +22,8 @@ namespace EasyEplannerTests
         public void TearDown() => File.Delete(path);
 
         [TestCase("utf-8", false, "utf-8")]
+        // С BOM файл длиннее на три байта. Раньше сравнивался размер, и такой
+        // файл определялся как Windows-1251
         [TestCase("utf-8", true, "utf-8")]
         [TestCase("windows-1251", false, "windows-1251")]
         public void DetectFileEncoding_ReturnsFileEncoding(string encodingName,
@@ -35,6 +41,7 @@ namespace EasyEplannerTests
             Assert.Multiple(() =>
             {
                 Assert.AreEqual(expected, detected.WebName);
+                // Главное, что текст читается без искажений
                 Assert.AreEqual(Text, File.ReadAllText(path, detected));
             });
         }
@@ -42,6 +49,7 @@ namespace EasyEplannerTests
         [Test]
         public void DetectFileEncoding_NoFile_ReturnsUtf8()
         {
+            // Проверять нечего: используется UTF-8.
             File.Delete(path);
 
             Assert.AreEqual("utf-8",
