@@ -11,11 +11,17 @@
 end
 
 function init_main_group( model_group, group )
-    model_group.offset = group.offset or 0
+    local main_offset = group.offset or 0
+    model_group.offset = main_offset
     for _, subgroup in ipairs( group ) do
         local name = subgroup.name or ''
         local g = GetGroup( model_group, name )
         g.offset = subgroup.offset or 0
+        if name == '' then
+            -- Сигналы вне групп хранятся в самой области. В старых файлах
+            -- отступ области записан здесь, а в области указан 0.
+            g.offset = main_offset + ( subgroup.offset or 0 )
+        end
         for _, signal in ipairs( subgroup ) do
             local word, bit, data_type, device_name, description =
                 signal[1], signal[2], signal[3], signal[4], signal[5]
