@@ -217,6 +217,9 @@ namespace TechObject
             newGenericTechObject.AttachedObjects.CreateGenericByTechObjects(techObjects.Select(to => to.AttachedObjects));
             newGenericTechObject.ModesManager.CreateGenericByTechObjects(techObjects.Select(to => to.ModesManager));
             newGenericTechObject.GetParamsManager().CreateGenericByTechObjects(techObjects.Select(to => to.GetParamsManager()));
+            // Параметры собраны полностью, имена в доп. свойствах теперь
+            // можно проверять.
+            newGenericTechObject.GetParamsManager().CompleteInit();
             newGenericTechObject.Equipment.CreateGenericByTechObjects(techObjects.Select(to => to.Equipment));
 
             globalGenericTechObjects.Add(newGenericGroup.GenericTechObject);
