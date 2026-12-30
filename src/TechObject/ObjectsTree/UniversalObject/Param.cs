@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Editor;
@@ -226,6 +227,16 @@ namespace TechObject
 
             return "0";
         }
+
+        /// <summary>
+        /// Получить значение параметра как число.
+        /// </summary>
+        /// <param name="number">Число, 0 - если значение не число</param>
+        /// <returns>false - значение не число: в типовом объекте
+        /// вместо значения может быть прочерк</returns>
+        public bool TryGetNumber(out double number) =>
+            double.TryParse(GetValue(), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out number);
 
         /// <summary>
         /// Единицы измерения
