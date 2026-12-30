@@ -304,6 +304,9 @@ namespace Tests.InterprojectExchangeTest
         [Test]
         public void LoadProjectsData_PacNameDiffersFromExchangeName_LoadsToSameModel()
         {
+            // Проект записан в обмене с дефисом, а в его main.io.lua имя с
+            // пробелом. Раньше для имени из файла создавалась вторая модель, и
+            // обход списка моделей прерывался: "Коллекция была изменена".
             const string pacName = "X1 Имя";
             const string exchangeName = "X1-Имя";
             string altRoot = InterprojectCatalogTestHelper.CreateProjectTree(pacName);
@@ -330,6 +333,7 @@ namespace Tests.InterprojectExchangeTest
                     Assert.IsTrue(altModel.Loaded);
                     Assert.AreEqual(1, altModel.Devices.Count);
                     Assert.AreEqual(altFolder, altModel.PathToProject);
+                    // Вторая модель для того же проекта не появилась
                     Assert.IsNull(starter.GetModel(pacName));
                 });
             }
@@ -339,8 +343,11 @@ namespace Tests.InterprojectExchangeTest
             }
         }
 
+        // Пробел вместо дефиса
         [TestCase("X1 Имя", "X1-Имя", "символ 3: \" \" (U+0020) и \"-\" (U+002D)")]
+        // Латинские и русские буквы выглядят одинаково, отличается код
         [TestCase("MCA1", "МСА1", "символ 1: \"M\" (U+004D) и \"М\" (U+041C)")]
+        // Одно имя - начало другого
         [TestCase("BR1", "BR1-МСА", "символ 4: конец имени и \"-\" (U+002D)")]
         public void GetProjectNameMismatchMessage_ShowsNamesAndFirstDifference(
             string pacName, string folderName, string expectedDifference)

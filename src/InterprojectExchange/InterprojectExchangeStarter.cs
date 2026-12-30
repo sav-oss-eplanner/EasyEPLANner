@@ -363,6 +363,8 @@ namespace InterprojectExchange
                 string folderName = Path.GetFileName(
                     pathToProjectFolder.TrimEnd('\\', '/'))
                     .Replace("'", "\\'");
+                // Имя каталога, имя в обмене и PAC_name могут различаться.
+                // Скрипту нужны оба имени, чтобы найти уже созданную модель.
                 string exchangeName = projName.Replace("'", "\\'");
                 lua.DoString(
                     $"init_io_file('{folderName}', '{exchangeName}')");
@@ -397,6 +399,8 @@ namespace InterprojectExchange
         public static string GetProjectNameMismatchMessage(string pacName,
             string folderName)
         {
+            // Длина общего начала имен. Если одно имя - начало другого, отличие
+            // находится сразу за концом короткого.
             int position = pacName
                 .Zip(folderName, (first, second) => first == second)
                 .TakeWhile(isEqual => isEqual)

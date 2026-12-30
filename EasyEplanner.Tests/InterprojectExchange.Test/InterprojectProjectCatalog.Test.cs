@@ -24,6 +24,7 @@ namespace Tests.InterprojectExchangeTest
         [Test]
         public void TryGetProjectFolder_SpaceInsteadOfHyphen_FindsOnlyUniqueProject()
         {
+            // Пустой индекс, чтобы в него не попали каталоги с диска
             InterprojectProjectCatalog.BuildIndexFromRoots(new string[0]);
             InterprojectProjectCatalog.Register(ProjectFolder, "X1 Имя");
 
@@ -36,6 +37,8 @@ namespace Tests.InterprojectExchangeTest
                     "X2-Имя", out _));
             });
 
+            // Подходят два проекта. Какой из них нужен, неизвестно, поэтому не
+            // выбирается ни один
             InterprojectProjectCatalog.Register(ProjectFolder + "2", "X1-Имя 2");
             InterprojectProjectCatalog.Register(ProjectFolder + "3", "X1 Имя-2");
             Assert.IsFalse(InterprojectProjectCatalog.TryGetProjectFolder(
