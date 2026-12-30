@@ -1,11 +1,20 @@
 -- Чтение описания main.io.lua для межпроектного обмена
-init_io_file = function(projectName)
+-- folderName - имя каталога, из которого прочитан файл
+-- exchangeName - имя, под которым проект записан в обмене (shared.lua)
+init_io_file = function(folderName, exchangeName)
     if (devices == nil or nodes == nil or PAC_name == "") then
         return
     end
 
-    if (PAC_name ~= projectName) then
-        WarningProjectNameInIOFile(projectName)
+    if (PAC_name ~= folderName) then
+        WarningProjectNameInIOFile(PAC_name, folderName)
+    end
+
+    -- Проект уже есть в обмене, но под другим именем: читаем устройства в его
+    -- модель, иначе для того же проекта появится вторая.
+    if (GetModel(PAC_name) == nil and exchangeName ~= nil and
+        GetModel(exchangeName) ~= nil) then
+        PAC_name = exchangeName
     end
 
     local isMainModel = false

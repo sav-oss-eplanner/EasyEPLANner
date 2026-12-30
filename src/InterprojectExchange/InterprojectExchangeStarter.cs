@@ -198,7 +198,8 @@ namespace InterprojectExchange
                 mainModel.PathToProject = pathToMainProjectFolder;
             }
 
-            foreach (var model in interprojectExchange.Models)
+            // Чтение main.io.lua может добавить модель, поэтому обходим копию
+            foreach (var model in interprojectExchange.Models.ToList())
             {
                 if (model == interprojectExchange.MainModel)
                 {
@@ -362,7 +363,11 @@ namespace InterprojectExchange
                 string folderName = Path.GetFileName(
                     pathToProjectFolder.TrimEnd('\\', '/'))
                     .Replace("'", "\\'");
-                lua.DoString($"init_io_file('{folderName}')");
+                // Имя каталога, имя в обмене и PAC_name могут различаться.
+                // Скрипту нужны оба имени, чтобы найти уже созданную модель.
+                string exchangeName = projName.Replace("'", "\\'");
+                lua.DoString(
+                    $"init_io_file('{folderName}', '{exchangeName}')");
                 return true;
             }
             else
@@ -373,12 +378,48 @@ namespace InterprojectExchange
             }
         }
 
-        public void WarningProjectNameInIOFile(string folderName)
+        public void WarningProjectNameInIOFile(string pacName,
+            string folderName)
         {
-            form.ShowWarningMessage(
-                $"PAC_name в main.io.lua не совпадает с именем каталога \"{folderName}\". " +
-                "Используется PAC_name из файла.",
+            form?.ShowWarningMessage(
+                GetProjectNameMismatchMessage(pacName, folderName),
                 MessageBoxButtons.OK);
+        }
+
+        /// <summary>
+        /// Описание расхождения имени проекта и имени каталога
+        /// </summary>
+        /// <remarks>
+        /// Код символа нужен, чтобы увидеть разницу между одинаково
+        /// выглядящими буквами, например русской и латинской "С".
+        /// </remarks>
+        /// <param name="pacName">Имя проекта (PAC_name)</param>
+        /// <param name="folderName">Имя каталога проекта</param>
+        /// <returns></returns>
+        public static string GetProjectNameMismatchMessage(string pacName,
+            string folderName)
+        {
+            // Длина общего начала имен. Если одно имя - начало другого, отличие
+            // находится сразу за концом короткого.
+            int position = pacName
+                .Zip(folderName, (first, second) => first == second)
+                .TakeWhile(isEqual => isEqual)
+                .Count();
+
+            return "PAC_name в main.io.lua не совпадает с именем каталога.\n\n" +
+                $"PAC_name: \"{pacName}\"\n" +
+                $"Каталог: \"{folderName}\"\n" +
+                $"Первое отличие - символ {position + 1}: " +
+                $"{DescribeSymbol(pacName, position)} и " +
+                $"{DescribeSymbol(folderName, position)}.\n\n" +
+                "Используется PAC_name из файла.";
+        }
+
+        private static string DescribeSymbol(string name, int position)
+        {
+            return position < name.Length
+                ? $"\"{name[position]}\" (U+{(int)name[position]:X4})"
+                : "конец имени";
         }
 
         /// <summary>
