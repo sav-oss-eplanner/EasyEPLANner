@@ -29,6 +29,13 @@ namespace TechObject
         /// </summary>
         public bool OneValueOnly { get; set; }
 
+        /// <summary>
+        /// В поле может быть только одно значение: новое заменяет старое.
+        /// Параметр объекта в доп. свойстве операции всегда один.
+        /// </summary>
+        public bool IsSingleValue => OneValueOnly ||
+            DisplayParameters && Owner is BaseOperation;
+
         #region реализация ItreeViewItem
         public override bool SetNewValue(string newValue)
         {   

@@ -314,7 +314,10 @@ namespace EasyEPlanner.Binding.View
             try
             {
                 DataContext.SetItemCheckState(item, newValue);
-                RefreshCheckedBranch(item);
+                if (DataContext.SingleSelect)
+                    RefreshAllVisibleRows(); // Флажок снят в другой ветке
+                else
+                    RefreshCheckedBranch(item);
                 return item.CheckState;
             }
             finally
@@ -339,6 +342,31 @@ namespace EasyEPlanner.Binding.View
                 {
                     RefreshVisibleRow(parent);
                     parent = parent.ParentItem;
+                }
+            }
+            finally
+            {
+                bindingTree.EndUpdate();
+            }
+        }
+
+        /// <summary>
+        /// Перерисовать флажки во всех ветках дерева
+        /// </summary>
+        /// <remarks>
+        /// Нужно, когда можно выбрать только одно значение: новый флажок
+        /// снимает прежний, а он может быть в другой ветке.
+        /// </remarks>
+        private void RefreshAllVisibleRows()
+        {
+            bindingTree.BeginUpdate();
+            try
+            {
+                foreach (var node in DataContext.Roots
+                    .OfType<BindingFilterableViewItemBase>()
+                    .SelectMany(BindingCheckHelper.Enumerate))
+                {
+                    RefreshVisibleRow(node);
                 }
             }
             finally

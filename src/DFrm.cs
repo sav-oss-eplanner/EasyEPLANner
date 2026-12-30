@@ -1423,9 +1423,10 @@ namespace EasyEPlanner
                 List<TreeNodeAdv> treeNodes = devicesTreeViewAdv.AllNodes
                     .Where(x => x.Level == mainNodesLevel).ToList();
 
-                // Если выбранный эелемент редактора - параметр действия,
-                // то можем выбрать только одно значение для него, остальные сбрасываем
-                if (treeViewItemLastSelected is ActionParameter)
+                // Если выбранный элемент редактора - параметр действия или доп. свойство
+                // с одним значением, то оставляем только новое значение, остальные сбрасываем
+                if (treeViewItemLastSelected is ActionParameter
+                    or ActiveParameter { IsSingleValue: true })
                 {
                     devicesTreeViewAdv.AllNodes.Select(n => n.Tag as Node)
                         .Where(n => n != e.Path.LastNode && n.IsChecked)
