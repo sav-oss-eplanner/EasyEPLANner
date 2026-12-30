@@ -11,6 +11,62 @@ namespace EasyEplannerTests
 {
     public class ParamsManagerTest
     {
+        [TestCase(ParamsManager.ParFloatRuntimeLuaName)]
+        [TestCase(ParamsManager.ParUintLuaName)]
+        [TestCase(ParamsManager.ParUintRuntimeLuaName)]
+        public void UpdateOnGenericTechObject_UpdatesEachGroupFromTheSameGroup(
+            string group)
+        {
+            // Раньше все группы обновлялись по параметрам float типового
+            // объекта. Параметр FLOAT здесь для проверки: он не должен попасть
+            // в другую группу.
+            var generic = new ParamsManager();
+            generic.AddParam(ParamsManager.ParFloatLuaName, "Float", 1, "c", "FLOAT");
+            generic.AddParam(group, "Новое имя", 0, "c", "NAME");
+            var inherited = new ParamsManager();
+            inherited.AddParam(group, "Старое имя", 0, "шт", "NAME");
+
+            inherited.UpdateOnGenericTechObject(generic);
+
+            var parameters = GetGroup(inherited, group);
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual(1, parameters.Parameters.Count());
+                Assert.AreEqual("NAME", parameters.GetParam(0).GetNameLua());
+                Assert.AreEqual("Новое имя", parameters.GetParam(0).GetName());
+            });
+        }
+
+        [TestCase(ParamsManager.ParFloatRuntimeLuaName)]
+        [TestCase(ParamsManager.ParUintLuaName)]
+        [TestCase(ParamsManager.ParUintRuntimeLuaName)]
+        public void CreateGenericByTechObjects_CreatesMissingGroup(string group)
+        {
+            // У нового типового объекта есть только группа float, остальные
+            // создаются вместе с первым параметром. Раньше здесь было
+            // исключение NullReferenceException.
+            var sources = new[] { new ParamsManager(), new ParamsManager() };
+            foreach (var source in sources)
+                source.AddParam(group, "Имя", 0, "c", "NAME");
+            var generic = new ParamsManager();
+
+            generic.CreateGenericByTechObjects(sources);
+
+            var parameters = GetGroup(generic, group);
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual("NAME", parameters.GetParam(0).GetNameLua());
+                // Сравниваем сохраненный текст: в нем видно, что параметр не
+                // получил лишних полей (значение, операция)
+                Assert.AreEqual(
+                    GetGroup(sources[0], group).SaveAsLuaTable(""),
+                    parameters.SaveAsLuaTable(""));
+            });
+        }
+
+        private static Params GetGroup(ParamsManager paramsManager,
+            string luaName) => paramsManager.Items.OfType<Params>()
+                .Single(group => group.LuaName == luaName);
 
         [TestCase(ParamsManager.ParFloatLuaName, 1.2, "1.2")]
         [TestCase(ParamsManager.ParFloatRuntimeLuaName, 1.5, "0")]

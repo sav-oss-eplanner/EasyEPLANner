@@ -299,10 +299,12 @@ namespace TechObject
             name = genericParam.name;
             luaName = genericParam.luaName;
 
-            if (genericParam.value.Value != "-")
-                value.SetNewValue(genericParam.value.Value);
-            if (genericParam.oper.IsFilled)
-                oper.SetNewValue(genericParam.oper.Value);
+            // У рабочих параметров нет значения, а операции
+            // указываются только у параметров float
+            if (genericParam.value != null && genericParam.value.Value != "-")
+                value?.SetNewValue(genericParam.value.Value);
+            if (genericParam.oper?.IsFilled is true)
+                oper?.SetNewValue(genericParam.oper.Value);
             if (genericParam.meter.IsFilled)
                 meter.SetNewValue(genericParam.meter.Value);
         }
@@ -313,15 +315,17 @@ namespace TechObject
 
             var refParam = paramList.FirstOrDefault();
 
-            if (paramList.TrueForAll(param => param.value.Value == refParam.value.Value))
-                value.SetNewValue(refParam.value.Value);
+            // Разные значения заменяем прочерком. У рабочих параметров значения
+            // нет, а операции есть только у параметров float.
+            if (paramList.TrueForAll(param => param.value?.Value == refParam.value?.Value))
+                value?.SetNewValue(refParam.value?.Value);
             else 
-                value.SetNewValue("-");
+                value?.SetNewValue("-");
 
-            if (paramList.TrueForAll(param => param.oper.Value == refParam.oper.Value))
-                oper.SetNewValue(refParam.oper.Value);
+            if (paramList.TrueForAll(param => param.oper?.Value == refParam.oper?.Value))
+                oper?.SetNewValue(refParam.oper?.Value);
             else
-                oper.SetNewValue("");
+                oper?.SetNewValue("");
 
             if (paramList.TrueForAll(param => param.meter.Value == refParam.meter.Value))
                 meter.SetNewValue(refParam.meter.Value);

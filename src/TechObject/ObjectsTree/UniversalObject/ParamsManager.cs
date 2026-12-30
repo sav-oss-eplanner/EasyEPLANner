@@ -95,14 +95,7 @@ namespace TechObject
         public Param AddFloatRuntimeParam(string name, double value,
             string meter, string nameLua) 
         {
-            if (parFloatRuntime == null)
-            {
-                parFloatRuntime = new Params("Рабочие параметры float",
-                    ParFloatRuntimeLuaName, true, "RT_PAR_F");
-                parFloatRuntime.ValueChanged += sender => OnValueChanged(sender);
-                parFloatRuntime.Parent = this;
-                items.Add(parFloatRuntime);
-            }
+            GetOrAddFloatRuntimeGroup();
 
             Param res = parFloatRuntime.AddParam(
                 new Param(parFloatRuntime.GetIdx, name, true, value, meter,
@@ -121,14 +114,7 @@ namespace TechObject
         private Param AddUintParam(string name, double value, string meter,
             string nameLua) 
         {
-            if (parUint == null)
-            {
-                parUint = new Params("Параметры uint", ParUintLuaName, false,
-                    "S_PAR_UI");
-                parUint.ValueChanged += sender => OnValueChanged(sender);
-                parUint.Parent = this;
-                items.Add(parUint);
-            }
+            GetOrAddUintGroup();
 
             Param res = parUint.AddParam(new Param(parUint.GetIdx, name,
                 false, value, meter, nameLua));
@@ -146,19 +132,41 @@ namespace TechObject
         private Param AddUintRuntimeParam(string name, double value,
             string meter, string nameLua) 
         {
-            if (parUintRuntime == null)
-            {
-                parUintRuntime = new Params("Рабочие параметры uint",
-                    ParUintRuntimeLuaName, false, "RT_PAR_UI");
-                parUintRuntime.ValueChanged += sender => OnValueChanged(sender);
-                parUintRuntime.Parent = this;
-                items.Add(parUintRuntime);
-            }
+            GetOrAddUintRuntimeGroup();
 
             Param res = parUintRuntime.AddParam(
                 new Param(parUintRuntime.GetIdx, name, true, value,
                 meter, nameLua));
             return res;
+        }
+
+        private Params GetOrAddFloatRuntimeGroup() =>
+            GetOrAddGroup(ref parFloatRuntime, "Рабочие параметры float",
+                ParFloatRuntimeLuaName, true, "RT_PAR_F");
+
+        private Params GetOrAddUintGroup() =>
+            GetOrAddGroup(ref parUint, "Параметры uint",
+                ParUintLuaName, false, "S_PAR_UI");
+
+        private Params GetOrAddUintRuntimeGroup() =>
+            GetOrAddGroup(ref parUintRuntime, "Рабочие параметры uint",
+                ParUintRuntimeLuaName, false, "RT_PAR_UI");
+
+        /// <summary>
+        /// Получить группу параметров. Если группы нет - создать.
+        /// </summary>
+        private Params GetOrAddGroup(ref Params group, string name,
+            string luaName, bool isRuntime, string chBaseName)
+        {
+            if (group == null)
+            {
+                group = new Params(name, luaName, isRuntime, chBaseName);
+                group.ValueChanged += sender => OnValueChanged(sender);
+                group.Parent = this;
+                items.Add(group);
+            }
+
+            return group;
         }
 
         /// <summary>
@@ -382,10 +390,25 @@ namespace TechObject
         /// <param name="genericParamsManager"></param>
         public void UpdateOnGenericTechObject(ParamsManager genericParamsManager)
         {
-            Float?.UpdateOnGenericTechObject(genericParamsManager.Float);
-            FloatRuntime?.UpdateOnGenericTechObject(genericParamsManager.Float);
-            parUint?.UpdateOnGenericTechObject(genericParamsManager.Float);
-            parUintRuntime?.UpdateOnGenericTechObject(genericParamsManager.Float);
+            UpdateGroup(parFloat, genericParamsManager.parFloat);
+            UpdateGroup(parFloatRuntime, genericParamsManager.parFloatRuntime);
+            UpdateGroup(parUint, genericParamsManager.parUint);
+            UpdateGroup(parUintRuntime, genericParamsManager.parUintRuntime);
+        }
+
+        /// <summary>
+        /// Обновить группу параметров по такой же группе типового объекта
+        /// </summary>
+        /// <remarks>
+        /// Группы, кроме float, создаются при добавлении первого параметра,
+        /// поэтому у одного из объектов группы может не быть.
+        /// </remarks>
+        private static void UpdateGroup(Params group, Params genericGroup)
+        {
+            if (group != null && genericGroup != null)
+            {
+                group.UpdateOnGenericTechObject(genericGroup);
+            }
         }
 
         public override void CreateGenericByTechObjects(IEnumerable<ITreeViewItem> itemList)
@@ -399,12 +422,14 @@ namespace TechObject
 
             if (parFloatList.All(par => par != null))
                 parFloat.CreateGenericByTechObjects(parFloatList);
+            // У нового типового объекта этих групп еще нет, создаем их,
+            // если они есть у всех выбранных объектов.
             if (parFloatRuntimeList.All(par => par != null))
-                parFloatRuntime.CreateGenericByTechObjects(parFloatRuntimeList);
+                GetOrAddFloatRuntimeGroup().CreateGenericByTechObjects(parFloatRuntimeList);
             if (parUintList.All(par => par != null))
-                parUint.CreateGenericByTechObjects(parUintList);
+                GetOrAddUintGroup().CreateGenericByTechObjects(parUintList);
             if (parUintRuntimeList.All(par => par != null))
-                parUintRuntime.CreateGenericByTechObjects(parUintRuntimeList);
+                GetOrAddUintRuntimeGroup().CreateGenericByTechObjects(parUintRuntimeList);
         }
 
         bool IAutocompletable.CanExecute => true;
