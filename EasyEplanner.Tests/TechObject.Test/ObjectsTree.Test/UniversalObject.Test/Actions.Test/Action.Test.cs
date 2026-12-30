@@ -15,6 +15,9 @@ namespace TechObjectTests
         [Test]
         public void UpdateOnGenericTechObject_GenericRemoved_KeepsExcludedDevicesExcluded()
         {
+            // От типового объекта пришли устройства 1 и 2, устройство 2 в этом
+            // объекте исключено. Раньше после удаления типового объекта оно
+            // снова появлялось в действии.
             var action = new TechObject.Action(string.Empty, null, string.Empty);
             SetDeviceIndexes(action, "genericDeviceIndex", 1, 2);
             SetDeviceIndexes(action, "excludedGenericDeviceIndex", 2);
@@ -28,6 +31,10 @@ namespace TechObjectTests
             });
         }
 
+        /// <summary>
+        /// Заполнить закрытый список устройств действия. Обычно его заполняет
+        /// обновление по типовому объекту.
+        /// </summary>
         private static void SetDeviceIndexes(TechObject.Action action,
             string fieldName, params int[] indexes)
         {
