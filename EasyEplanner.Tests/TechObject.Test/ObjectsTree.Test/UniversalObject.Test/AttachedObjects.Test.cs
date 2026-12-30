@@ -184,6 +184,8 @@ namespace TechObjectTests
         [Test]
         public void SetNewValue_ObjectGroup_SortsByObjectNumber()
         {
+            // Раньше новые номера дописывались в конец, и группа хранила танки
+            // в том порядке, в котором их выбирали.
             var techObjectManagerMock = new Mock<ITechObjectManager>();
 
             var baseTechObject = new BaseTechObject()
@@ -207,6 +209,8 @@ namespace TechObjectTests
                         BaseTechObjectManager.ObjectType.Unit
                     }));
 
+            // Группа ищет объекты в менеджере проекта, а он один на все тесты.
+            // Подменяем его заглушкой с тремя танками.
             var baseStrategyTechObjectManager = typeof(BaseStrategy).GetField("techObjectManager",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             baseStrategyTechObjectManager.SetValue(tanksGroup.WorkStrategy,
@@ -214,6 +218,7 @@ namespace TechObjectTests
 
             Assert.Multiple(() =>
             {
+                // Все танки выбраны сразу.
                 tanksGroup.SetNewValue("3 1 2");
                 Assert.AreEqual("1 2 3", tanksGroup.Value);
 
@@ -222,6 +227,7 @@ namespace TechObjectTests
                 tanksGroup.SetNewValue("3 1");
                 Assert.AreEqual("1 3", tanksGroup.Value);
 
+                // Новый танк встает между уже выбранными.
                 tanksGroup.SetNewValue("1 3 2");
                 Assert.AreEqual("1 2 3", tanksGroup.Value);
             });
