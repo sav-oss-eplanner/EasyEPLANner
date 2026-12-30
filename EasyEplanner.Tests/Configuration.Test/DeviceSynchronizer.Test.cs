@@ -11,12 +11,16 @@ namespace Tests.EplanDevices
 {
     public class DeviceSynchronizerTest
     {
+        // Значения в массиве индексов, который получают объекты. Остальные
+        // числа - новый индекс устройства.
         private const int NotChanged = -2;
         private const int Deleted = -1;
 
         [Test]
         public void Synchronize_RenamedDevice_ChangesIndex()
         {
+            // После переименования второе устройство стоит в списке первым:
+            // ссылки на устройства в операциях должны поменяться местами.
             var first = CreateFunction();
             var second = CreateFunction();
 
@@ -38,9 +42,11 @@ namespace Tests.EplanDevices
         [Test]
         public void Synchronize_DeviceIsNotReadAnymore_DeletesBinding()
         {
+            // Функция второго устройства есть, но из проекта оно не читается:
+            // например, ему дали уже занятое имя. Раньше оно получало индекс 0,
+            // и в операциях его заменяло первое устройство.
             var first = CreateFunction();
 
-            // Например, второму устройству дали уже занятое имя
             var indexes = Synchronize(
                 new List<IODevice>
                 {
@@ -62,9 +68,16 @@ namespace Tests.EplanDevices
             Assert.AreEqual(new[] { Deleted }, indexes);
         }
 
+        /// <summary>
+        /// Выполнить синхронизацию
+        /// </summary>
+        /// <param name="before">Устройства до чтения проекта</param>
+        /// <param name="after">Устройства после чтения проекта</param>
+        /// <returns>Массив индексов, переданный объектам</returns>
         private static int[] Synchronize(List<IODevice> before,
             List<IODevice> after)
         {
+            // Read() подменяет список, как повторное чтение проекта
             var devices = before;
             var reader = new Mock<IDeviceReader>();
             reader.SetupGet(r => r.Devices).Returns(() => devices);
@@ -79,6 +92,8 @@ namespace Tests.EplanDevices
                 .Callback<int[]>(array => indexes = array);
 
             var synchronizer = new DeviceSynchronizer(reader.Object);
+            // Менеджер объектов один на все приложение и в конструктор не
+            // передается, поэтому подменяем поле
             typeof(DeviceSynchronizer).GetField("techObjectManager",
                 BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(synchronizer, techObjectManager.Object);
@@ -94,6 +109,10 @@ namespace Tests.EplanDevices
                 Function = function
             };
 
+        /// <summary>
+        /// Функция действующего устройства: не удалена, главная, не отключена.
+        /// По ней устройство узнается после переименования.
+        /// </summary>
         private static IEplanFunction CreateFunction() =>
             Mock.Of<IEplanFunction>(f => f.IsValid && f.IsMainFunction && !f.Off);
     }
