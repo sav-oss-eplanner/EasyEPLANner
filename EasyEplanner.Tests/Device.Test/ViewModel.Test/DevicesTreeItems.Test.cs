@@ -245,10 +245,13 @@ namespace EasyEPlanner.Devices.Tests
             Assert.AreEqual(1.5, device.Parameters[parameter]);
         }
 
+        // Точка и запятая одинаково отделяют дробную часть
         [TestCase("0.5", true, 0.5)]
         [TestCase("0,5", true, 0.5)]
         [TestCase("-12,25", true, -12.25)]
         [TestCase("1000", true, 1000)]
+        // Разделитель тысяч не принимается: его не отличить от дробной
+        // части. Значение устройства остается прежним
         [TestCase("1,000.5", false, 0)]
         [TestCase("", false, 0)]
         public void DevicesParameterItem_SetValue_AcceptsCommaAndDot(

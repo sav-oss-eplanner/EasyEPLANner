@@ -95,6 +95,8 @@ namespace EasyEplannerTests
                 Mock.Get(device).Verify(d => d.SetParameter("P_DT", 0.2));
                 Mock.Get(device).Verify(d => d.UpdateParameters());
 
+                // Раньше запятая считалась разделителем тысяч, и в устройство
+                // записывалось 5
                 node.Update(device, "0,5", "0.2");
                 Assert.AreEqual("0,5", node.Value);
                 Mock.Get(device).Verify(d => d.SetParameter("P_DT", 0.5));
