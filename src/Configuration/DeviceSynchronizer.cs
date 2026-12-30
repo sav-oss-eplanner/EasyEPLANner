@@ -83,6 +83,11 @@ namespace EasyEPlanner
                 }
 
                 needSynch = true;
+
+                // Пока устройство не найдено в новом списке, считаем его
+                // удаленным: 0 - это индекс первого устройства, и оно
+                // заняло бы место потерянного во всех операциях.
+                SetDeviceIndex(indexArray, k, deleteDeviceIndex);
                 int deviceIndex = -1;
                 foreach (EplanDevice.IODevice newDevice in deviceReader.Devices)
                 {
@@ -106,6 +111,13 @@ namespace EasyEPlanner
                         SetDeviceIndex(indexArray, k, deviceIndex);
                         break;
                     }
+                }
+
+                if (indexArray[k] == deleteDeviceIndex)
+                {
+                    Logs.AddMessage($"Устройство \"{prevDevice.Name}\" удалено " +
+                        $"или больше не читается из проекта, его привязка " +
+                        $"к операциям и оборудованию удалена.\n");
                 }
             }
 
