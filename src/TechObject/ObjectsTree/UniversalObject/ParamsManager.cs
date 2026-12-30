@@ -396,6 +396,13 @@ namespace TechObject
             UpdateGroup(parUintRuntime, genericParamsManager.parUintRuntime);
         }
 
+        /// <summary>
+        /// Обновить группу параметров по такой же группе типового объекта
+        /// </summary>
+        /// <remarks>
+        /// Группы, кроме float, создаются при добавлении первого параметра,
+        /// поэтому у одного из объектов группы может не быть.
+        /// </remarks>
         private static void UpdateGroup(Params group, Params genericGroup)
         {
             if (group != null && genericGroup != null)
@@ -415,6 +422,8 @@ namespace TechObject
 
             if (parFloatList.All(par => par != null))
                 parFloat.CreateGenericByTechObjects(parFloatList);
+            // У нового типового объекта этих групп еще нет, создаем их,
+            // если они есть у всех выбранных объектов.
             if (parFloatRuntimeList.All(par => par != null))
                 GetOrAddFloatRuntimeGroup().CreateGenericByTechObjects(parFloatRuntimeList);
             if (parUintList.All(par => par != null))

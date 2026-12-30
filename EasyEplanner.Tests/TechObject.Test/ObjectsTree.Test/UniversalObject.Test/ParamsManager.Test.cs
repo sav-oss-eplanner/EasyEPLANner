@@ -17,6 +17,9 @@ namespace EasyEplannerTests
         public void UpdateOnGenericTechObject_UpdatesEachGroupFromTheSameGroup(
             string group)
         {
+            // Раньше все группы обновлялись по параметрам float типового
+            // объекта. Параметр FLOAT здесь для проверки: он не должен попасть
+            // в другую группу.
             var generic = new ParamsManager();
             generic.AddParam(ParamsManager.ParFloatLuaName, "Float", 1, "c", "FLOAT");
             generic.AddParam(group, "Новое имя", 0, "c", "NAME");
@@ -39,6 +42,9 @@ namespace EasyEplannerTests
         [TestCase(ParamsManager.ParUintRuntimeLuaName)]
         public void CreateGenericByTechObjects_CreatesMissingGroup(string group)
         {
+            // У нового типового объекта есть только группа float, остальные
+            // создаются вместе с первым параметром. Раньше здесь было
+            // исключение NullReferenceException.
             var sources = new[] { new ParamsManager(), new ParamsManager() };
             foreach (var source in sources)
                 source.AddParam(group, "Имя", 0, "c", "NAME");
@@ -50,6 +56,8 @@ namespace EasyEplannerTests
             Assert.Multiple(() =>
             {
                 Assert.AreEqual("NAME", parameters.GetParam(0).GetNameLua());
+                // Сравниваем сохраненный текст: в нем видно, что параметр не
+                // получил лишних полей (значение, операция)
                 Assert.AreEqual(
                     GetGroup(sources[0], group).SaveAsLuaTable(""),
                     parameters.SaveAsLuaTable(""));

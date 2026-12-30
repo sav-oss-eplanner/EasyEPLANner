@@ -438,6 +438,8 @@ namespace TechObject
                         return;
                 }
 
+                // Вид параметра берем у исходного. Раньше всегда создавался
+                // параметр со значением и операциями, как в группе float.
                 var newGenericParam = AddParam(new Param(GetIdx, refParameter.GetName(),
                     refParameter.ValueItem is null, 0, "", refParameter.GetNameLua(), refParameter.IsUseOperation));
                 newGenericParam.CreateGenericByTechObjects(paramsList.Select(pars => pars.parameters[parId]));

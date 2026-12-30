@@ -315,6 +315,8 @@ namespace TechObject
 
             var refParam = paramList.FirstOrDefault();
 
+            // Разные значения заменяем прочерком. У рабочих параметров значения
+            // нет, а операции есть только у параметров float.
             if (paramList.TrueForAll(param => param.value?.Value == refParam.value?.Value))
                 value?.SetNewValue(refParam.value?.Value);
             else 
