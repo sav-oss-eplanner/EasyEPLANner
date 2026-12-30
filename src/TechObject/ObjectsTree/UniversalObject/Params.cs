@@ -290,6 +290,7 @@ namespace TechObject
             if (newParam != null)
             {
                 string newName = newParam.GetName();
+                // У параметра типового объекта вместо числа может быть прочерк
                 bool isNumber = newParam.TryGetNumber(out double newValue);
                 string newMeter = newParam.GetMeter();
                 string luaName = newParam.GetNameLua();
@@ -373,6 +374,7 @@ namespace TechObject
             if (objectsNotNull)
             {
                 string newName = (copyObject as Param).GetName();
+                // У параметра типового объекта вместо числа может быть прочерк
                 bool isNumber = copiedObject.TryGetNumber(out double newValue);
                 string newMeter = (copyObject as Param).GetMeter();
                 string newNameLua = (copyObject as Param).GetNameLua();

@@ -28,10 +28,14 @@ namespace EasyEplannerTests
             Assert.AreEqual(expectedValue, param.GetValue());
         }
 
+        // Значение хранится с точкой, а разделитель системы - запятая или
+        // точка: результат не должен от этого зависеть
         [TestCase("ru-RU")]
         [TestCase("en-US")]
         public void ReplaceAndInsertCopy_FractionalValue_KeepsValue(string culture)
         {
+            // Восемь значащих цифр: float выводит только семь, и раньше
+            // получалось 123456.8
             const double value = 123456.75;
             var previousCulture = CultureInfo.CurrentCulture;
             try
@@ -61,6 +65,9 @@ namespace EasyEplannerTests
         [Test]
         public void InsertCopyAndReplace_GenericParameterWithoutValue_DoesNotThrow()
         {
+            // В типовом объекте вместо значения может стоять прочерк. Раньше
+            // его копирование в обычный объект завершалось FormatException,
+            // теперь значение становится нулем.
             var generic = new GenericTechObject("", 2, "OBJ", -1, "", "",
                 new BaseTechObject());
             var param = generic.GetParamsManager()

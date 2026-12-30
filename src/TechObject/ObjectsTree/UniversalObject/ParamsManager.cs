@@ -301,6 +301,8 @@ namespace TechObject
                 {
                     foreach (var par in parGroup.Items.OfType<Param>())
                     {
+                        // Число передаем как double: float терял точность.
+                        // Прочерк типового объекта передаем текстом.
                         Param addedParam = AddParam(parGroup.LuaName,
                             par.GetName(), par.TryGetNumber(out double value) ?
                             value : par.GetValue(),
