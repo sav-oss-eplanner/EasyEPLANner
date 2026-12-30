@@ -393,6 +393,8 @@ namespace EasyEPlanner
                             @"IP\s+=\s'(?<ip>[\w.]+)'",
                             RegexOptions.None, TimeSpan.FromMilliseconds(100));
 
+                        // advPrjIP - адрес из main.io.lua связанного проекта,
+                        // advPrj - адрес из shared.lua текущего проекта
                         if (advPrjIP.Success && advPrjIP.Groups["ip"].Value != advPrj.Groups["ip"].Value)
                         {
                             Logs.AddMessage($"В связанном проекте ['{advPrj.Groups["name"]}']" +
