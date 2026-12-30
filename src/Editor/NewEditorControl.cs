@@ -1009,6 +1009,10 @@ namespace Editor
         /// <param name="item">Заменяемый элемент</param>
         private void ReplaceItem(ITreeViewItem item)
         {
+            // Ничего не скопировано или копия сброшена (Esc, вставка после вырезки)
+            if (copyItems is null)
+                return;
+
             var copiedItems = copyItems.Cast<ITreeViewItem>();
             ITreeViewItem copiedItem = null;
             try
