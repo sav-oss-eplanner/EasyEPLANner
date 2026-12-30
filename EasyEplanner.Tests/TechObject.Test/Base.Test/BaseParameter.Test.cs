@@ -815,9 +815,14 @@ namespace EasyEplanner.Tests
             });
         }
 
+        // По этим именам параметр не найти, поэтому остается номер.
+        // P - имя по умолчанию, оно бывает у многих параметров
         [TestCase("1", "P")]
+        // Имя не задано
         [TestCase("2", "")]
+        // Имя повторяется: по нему нашелся бы параметр 3, а не 4
         [TestCase("4", "SAME")]
+        // Параметра с таким номером нет
         [TestCase("10", null)]
         public void SetNewValue_ParameterCannotBeFoundByName_KeepsNumber(
             string number, string luaName)
@@ -845,6 +850,8 @@ namespace EasyEplanner.Tests
         [Test]
         public void CompleteInit_PropertyReadBeforeParameters_ReplacesNumberByName()
         {
+            // Старый проект, в котором параметр сохранен номером. При чтении
+            // свойства параметров еще нет, номер заменяется после их загрузки.
             var techObject = new TechObject.TechObject("", getN => 1, 1, 1,
                 "OBJ", -1, "", "", null);
             var mode = techObject.ModesManager.AddMode("Операция", "");

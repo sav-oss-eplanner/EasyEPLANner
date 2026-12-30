@@ -420,6 +420,7 @@ namespace TechObject
         /// <param name="value">Значение поля</param>
         private string ReplaceParameterNumberByName(string value)
         {
+            // Имя по умолчанию: его получает каждый новый параметр
             const string defaultLuaName = "P";
 
             if (!int.TryParse(value, out _) ||
@@ -429,6 +430,8 @@ namespace TechObject
             }
 
             string luaName = parameter.GetNameLua();
+            // Ищем параметр по имени и сравниваем: если имя повторяется,
+            // найдется другой параметр.
             bool canFindByName = luaName != defaultLuaName &&
                 TryGetParameter(luaName, out var parameterByName) &&
                 ReferenceEquals(parameter, parameterByName);
