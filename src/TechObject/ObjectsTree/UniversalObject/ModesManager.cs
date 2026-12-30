@@ -31,6 +31,8 @@ namespace TechObject
 
             clone.Modes.ForEach(mode => mode.ValueChanged += (sender) => clone.OnValueChanged(sender));
 
+            // MemberwiseClone скопировал ссылку на состояние исходного объекта,
+            // заменяем ее на состояние из копии.
             clone.RunPointState = clone.modes
                 .SelectMany(mode => mode.States)
                 .FirstOrDefault(state => state.IsRunPoint);
@@ -309,6 +311,7 @@ namespace TechObject
             var mode = child as Mode;
             if (mode != null)
             {
+                // Иначе точкой запуска объекта останется удаленное состояние
                 ResetRunPoint(mode);
 
                 int idx = modes.IndexOf(mode) + 1;

@@ -205,12 +205,15 @@ namespace TechObject.Tests
         [Test]
         public void Clone_RunPoint_BelongsToClonedState()
         {
+            // Копия объекта помнила состояние исходного: снять опцию в копии
+            // было нельзя, а выбор другого состояния снимал ее у исходного.
             var techObject = CreateTechObjectWithRunPoint(out var runPoint);
 
             var clone = techObject.Clone(GetN => 2, 1, 2).ModesManager;
             var clonedRunPoint = clone.Modes[0][(int)State.StateType.RUN];
             Assert.AreSame(clonedRunPoint, clone.RunPointState);
 
+            // Пользователь снимает опцию в копии, исходный объект не меняется
             clonedRunPoint.SetNewValue(string.Empty, true);
 
             Assert.Multiple(() =>
@@ -225,6 +228,8 @@ namespace TechObject.Tests
         [Test]
         public void InsertCopyAndReplace_RunPoint_StaysSingle()
         {
+            // Точка запуска в объекте одна. Раньше копия операции или состояния
+            // получала вторую, и обе сохранялись в файл.
             var techObject = CreateTechObjectWithRunPoint(out var runPoint);
             var modesManager = techObject.ModesManager;
             var mode = modesManager.Modes[0];
@@ -239,6 +244,7 @@ namespace TechObject.Tests
                     .SelectMany(m => m.States).Where(s => s.IsRunPoint));
             });
 
+            // Операция с точкой запуска заменена операцией без нее
             modesManager.Replace(mode, copy);
             Assert.IsNull(modesManager.RunPointState);
         }
@@ -246,6 +252,8 @@ namespace TechObject.Tests
         [Test]
         public void Delete_ModeWithRunPoint_ResetsRunPoint()
         {
+            // Раньше список операций продолжал показывать удаленную операцию
+            // как точку запуска.
             var modesManager = CreateTechObjectWithRunPoint(out _).ModesManager;
 
             modesManager.Delete(modesManager.Modes[0]);
@@ -253,6 +261,10 @@ namespace TechObject.Tests
             Assert.IsNull(modesManager.RunPointState);
         }
 
+        /// <summary>
+        /// Объект с одной операцией, которая запускается при старте программы
+        /// </summary>
+        /// <param name="runPoint">Состояние с этой опцией</param>
         private static TechObject CreateTechObjectWithRunPoint(
             out State runPoint)
         {
