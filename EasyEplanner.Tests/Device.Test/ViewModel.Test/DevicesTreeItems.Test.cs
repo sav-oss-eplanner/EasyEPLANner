@@ -245,6 +245,24 @@ namespace EasyEPlanner.Devices.Tests
             Assert.AreEqual(1.5, device.Parameters[parameter]);
         }
 
+        [TestCase("0.5", true, 0.5)]
+        [TestCase("0,5", true, 0.5)]
+        [TestCase("-12,25", true, -12.25)]
+        [TestCase("1000", true, 1000)]
+        [TestCase("1,000.5", false, 0)]
+        [TestCase("", false, 0)]
+        public void DevicesParameterItem_SetValue_AcceptsCommaAndDot(
+            string text, bool accepted, double expected)
+        {
+            var device = CreateTankAiDevice();
+            var parameter = IODevice.Parameter.P_MIN_V;
+            device.SetParameter(parameter.Name, 0);
+            var item = CreateParameterItem(device, parameter, "0");
+
+            Assert.AreEqual(accepted, item.SetValue(text));
+            Assert.AreEqual(expected, device.Parameters[parameter]);
+        }
+
         [Test]
         public void DevicesPropertyItem_SetValue_UpdatesDescriptionAndEplanFunction()
         {

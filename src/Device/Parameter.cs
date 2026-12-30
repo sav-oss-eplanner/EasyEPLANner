@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System;
+using System.Globalization;
 using System.Reflection;
 using System.Linq;
 
@@ -260,6 +261,20 @@ namespace EplanDevice
             {
                 return parameterType.name;
             }
+
+            /// <summary>
+            /// Прочитать значение параметра, введенное пользователем
+            /// </summary>
+            /// <remarks>
+            /// Дробную часть можно отделить точкой или запятой. Разделители
+            /// тысяч не допускаются: иначе "0,5" читается как 5.
+            /// </remarks>
+            /// <param name="text">Введенный текст</param>
+            /// <param name="value">Значение параметра</param>
+            /// <returns>false - введено не число</returns>
+            public static bool TryParseValue(string text, out double value) =>
+                double.TryParse(text?.Replace(',', '.'), NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out value);
 
             public static string GetFormatValue(Parameter parameter, object value, IODevice device = null)
             {

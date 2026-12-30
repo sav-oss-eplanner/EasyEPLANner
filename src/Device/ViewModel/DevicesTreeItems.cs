@@ -6,7 +6,6 @@ using StaticHelper;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Linq;
 
 namespace EasyEPlanner.Devices.ViewModel
@@ -374,8 +373,7 @@ namespace EasyEPlanner.Devices.ViewModel
             if (value == description)
                 return false;
 
-            if (!double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture,
-                    out double parValue))
+            if (!IODevice.Parameter.TryParseValue(value, out double parValue))
             {
                 return false;
             }

@@ -94,6 +94,10 @@ namespace EasyEplannerTests
                 Assert.AreEqual("0.2", node.Value);
                 Mock.Get(device).Verify(d => d.SetParameter("P_DT", 0.2));
                 Mock.Get(device).Verify(d => d.UpdateParameters());
+
+                node.Update(device, "0,5", "0.2");
+                Assert.AreEqual("0,5", node.Value);
+                Mock.Get(device).Verify(d => d.SetParameter("P_DT", 0.5));
             });
         }
 

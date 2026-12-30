@@ -2,7 +2,6 @@
 using EplanDevice;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -100,7 +99,7 @@ namespace EasyEPlanner
             if (oldValue == newValue)
                 return;
 
-            if (double.TryParse(newValue, NumberStyles.Any, CultureInfo.InvariantCulture, out double parValue))
+            if (IODevice.Parameter.TryParseValue(newValue, out double parValue))
             {
                 Value = newValue;
                 var parameter = (IODevice.Parameter)Tag;
