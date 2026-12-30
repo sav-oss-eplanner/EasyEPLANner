@@ -152,7 +152,7 @@ namespace TechObject
         #region реализация ITreeView
         public override bool SetNewValue(string newValue)
         {
-            newValue = newValue.Trim();
+            newValue = ReplaceParameterNumberByName(newValue.Trim());
             ProcessValue(newValue);
 
             if (OnlyDevicesInParameter)
@@ -396,6 +396,48 @@ namespace TechObject
             => TryGetParameter(value, out var parameter)
                 ? parameter.GetNameLua()
                 : value;
+
+        /// <summary>
+        /// Заменить номер параметра в поле его Lua-именем
+        /// </summary>
+        public void ReplaceParameterNumberByName()
+        {
+            string newValue = ReplaceParameterNumberByName(Value);
+            if (newValue != Value)
+            {
+                SetNewValue(newValue);
+            }
+        }
+
+        /// <summary>
+        /// Заменить номер параметра его Lua-именем
+        /// </summary>
+        /// <remarks>
+        /// Номер меняется при перемещении параметров, поэтому хранится имя.
+        /// Номер остается, если параметр не найден или по его имени
+        /// параметр не определить: имя не задано или повторяется.
+        /// </remarks>
+        /// <param name="value">Значение поля</param>
+        private string ReplaceParameterNumberByName(string value)
+        {
+            // Имя по умолчанию: его получает каждый новый параметр
+            const string defaultLuaName = "P";
+
+            if (!int.TryParse(value, out _) ||
+                !TryGetParameter(value, out var parameter))
+            {
+                return value;
+            }
+
+            string luaName = parameter.GetNameLua();
+            // Ищем параметр по имени и сравниваем: если имя повторяется,
+            // найдется другой параметр.
+            bool canFindByName = luaName != defaultLuaName &&
+                TryGetParameter(luaName, out var parameterByName) &&
+                ReferenceEquals(parameter, parameterByName);
+
+            return canFindByName ? luaName : value;
+        }
 
         private bool IsUnresolvedParameterNumber(string value)
         {

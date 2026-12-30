@@ -760,11 +760,11 @@ namespace EasyEplanner.Tests
             Assert.AreEqual(expected, res);
         }
 
-        [TestCase("parameter1", "1. parameter1")]
-        [TestCase("1", "1. parameter1")]
-        [TestCase("2", "2. parameter2")]
+        [TestCase("parameter1", "parameter1", "1. parameter1")]
+        [TestCase("1", "parameter1", "1. parameter1")]
+        [TestCase("2", "parameter2", "2. parameter2")]
         public void DisplayText_OperationParameterByNameOrNumber(
-            string value, string expectedDisplayValue)
+            string value, string expectedValue, string expectedDisplayValue)
         {
             var parameter = new ActiveParameter("LuaName", "Name", "",
                 new List<BaseParameter.DisplayObject>
@@ -778,8 +778,8 @@ namespace EasyEplanner.Tests
             Assert.Multiple(() =>
             {
                 Assert.AreEqual(expectedDisplayValue, parameter.DisplayText[1]);
-                Assert.AreEqual(value, parameter.Value,
-                    "the value should stay in the existing serialized format");
+                Assert.AreEqual(expectedValue, parameter.Value,
+                    "параметр должен храниться по Lua-имени");
                 Assert.AreEqual(
                     $"\tLuaName = prg.techobject1.PAR_FLOAT.{expectedDisplayValue.Split(' ')[1]}",
                     parameter.SaveToPrgLua("\t"));
@@ -788,7 +788,7 @@ namespace EasyEplanner.Tests
 
         [TestCase("parameter1")]
         [TestCase("1")]
-        public void SetExtraPropertiesAndSaveAsLuaTable_LinkedParameter_KeepLegacyFormat(
+        public void SetExtraPropertiesAndSaveAsLuaTable_LinkedParameter_SavesLuaName(
             string value)
         {
             var parameter = new ActiveParameter("LuaName", "Name", "",
@@ -808,10 +808,69 @@ namespace EasyEplanner.Tests
 
             Assert.Multiple(() =>
             {
-                Assert.AreEqual(value, parameter.Value);
+                Assert.AreEqual("parameter1", parameter.Value);
                 Assert.AreEqual(
-                    $"props =\n\t{{\n\tLuaName = '{value}',\n\t}},\n",
+                    "props =\n\t{\n\tLuaName = 'parameter1',\n\t},\n",
                     operation.SaveAsLuaTable(string.Empty));
+            });
+        }
+
+        // По этим именам параметр не найти, поэтому остается номер.
+        // P - имя по умолчанию, оно бывает у многих параметров
+        [TestCase("1", "P")]
+        // Имя не задано
+        [TestCase("2", "")]
+        // Имя повторяется: по нему нашелся бы параметр 3, а не 4
+        [TestCase("4", "SAME")]
+        // Параметра с таким номером нет
+        [TestCase("10", null)]
+        public void SetNewValue_ParameterCannotBeFoundByName_KeepsNumber(
+            string number, string luaName)
+        {
+            var parameter = new ActiveParameter("LuaName", "Name", "",
+                new List<BaseParameter.DisplayObject>
+                {
+                    BaseParameter.DisplayObject.Parameters
+                });
+            var techObject = new TechObject.TechObject("", getN => 1, 1, 1,
+                "OBJ", -1, "", "", null);
+            var parameters = techObject.GetParamsManager();
+            parameters.AddFloatParam("имя по умолчанию", 1, "", "P");
+            parameters.AddFloatParam("без имени", 1, "", "");
+            parameters.AddFloatParam("повтор", 1, "", "SAME");
+            parameters.AddFloatParam("повтор", 1, "", "SAME");
+            parameter.Owner = new BaseOperation(
+                new Mode("", getN => 1, techObject.ModesManager));
+
+            parameter.SetNewValue(number);
+
+            Assert.AreEqual(number, parameter.Value, luaName);
+        }
+
+        [Test]
+        public void CompleteInit_PropertyReadBeforeParameters_ReplacesNumberByName()
+        {
+            // Старый проект, в котором параметр сохранен номером. При чтении
+            // свойства параметров еще нет, номер заменяется после их загрузки.
+            var techObject = new TechObject.TechObject("", getN => 1, 1, 1,
+                "OBJ", -1, "", "", null);
+            var mode = techObject.ModesManager.AddMode("Операция", "");
+            var parameter = mode.BaseOperation
+                .AddActiveParameter("LuaName", "Name", "");
+            parameter.AddDisplayObject(
+                nameof(BaseParameter.DisplayObject.Parameters));
+
+            // Порядок как в sys.lua: операции, затем параметры
+            parameter.SetNewValue("2");
+            var parameters = techObject.GetParamsManager();
+            parameters.AddFloatParam("Первый", 1, "", "FIRST");
+            parameters.AddFloatParam("Второй", 1, "", "SECOND");
+            parameters.CompleteInit();
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual("SECOND", parameter.Value);
+                Assert.AreEqual("2. SECOND", parameter.DisplayText[1]);
             });
         }
 

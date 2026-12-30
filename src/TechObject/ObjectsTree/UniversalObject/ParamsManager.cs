@@ -450,6 +450,13 @@ namespace TechObject
         public void CompleteInit()
         {
             Initialized = true;
+
+            // Доп. свойства читаются раньше параметров, поэтому номера
+            // параметров в них можно заменить именами только сейчас.
+            TechObject?.ModesManager.Modes
+                .SelectMany(mode => mode.BaseOperation.Properties)
+                .ToList()
+                .ForEach(property => property.ReplaceParameterNumberByName());
         }
 
         /// <summary>
