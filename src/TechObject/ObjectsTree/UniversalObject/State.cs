@@ -679,6 +679,16 @@ namespace TechObject
 
         public StateType Type { get; private set; }
 
+        /// <summary>
+        /// Стандартное состояние: всегда отображается в операции,
+        /// даже если в нем нет шагов
+        /// </summary>
+        public bool IsStandard => Type is
+            StateType.IDLE or
+            StateType.RUN or
+            StateType.PAUSE or
+            StateType.STOP;
+
         [ExcludeFromCodeCoverage]
         public override ImageIndexEnum ImageIndex => Type switch
         {

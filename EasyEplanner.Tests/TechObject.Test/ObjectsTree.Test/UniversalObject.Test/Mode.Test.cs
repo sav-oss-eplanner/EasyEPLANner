@@ -321,6 +321,45 @@ namespace EasyEplannerTests.TechObjectTest.ObjectsTreeTest.UniversalObjectTest
         }
 
         [Test]
+        public void Items_NewMode_ShowsStandardStatesOnly()
+        {
+            // В новой операции нет ни одного шага. Раньше состояния в ней не
+            // показывались совсем.
+            var mode = new Mode("mode 1", getN => 1, null);
+
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    State.StateType.IDLE,
+                    State.StateType.RUN,
+                    State.StateType.PAUSE,
+                    State.StateType.STOP,
+                },
+                mode.Items.OfType<State>().Select(state => state.Type));
+        }
+
+        [Test]
+        public void Items_AddedStep_ShowsStateInOrder()
+        {
+            // Заполненное состояние встает на свое место между стандартными, а
+            // не в конец списка.
+            var mode = new Mode("mode 1", getN => 1, null);
+
+            mode.CreateStateStep(State.StateType.STARTING);
+
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    State.StateType.IDLE,
+                    State.StateType.STARTING,
+                    State.StateType.RUN,
+                    State.StateType.PAUSE,
+                    State.StateType.STOP,
+                },
+                mode.Items.OfType<State>().Select(state => state.Type));
+        }
+
+        [Test]
         public void IsInsertable()
         {
             var mode = new Mode("mode 1", getN => 1, null);
