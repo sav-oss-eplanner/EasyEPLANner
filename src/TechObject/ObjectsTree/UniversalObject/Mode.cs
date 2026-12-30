@@ -491,6 +491,7 @@ namespace TechObject
 
         override public ITreeViewItem[] Items =>
         [
+            // Остальные пустые состояния скрыты, чтобы не загромождать дерево
             ..stepsMngr.Where(s => s.IsStandard || !s.Empty),
             operPar,
             restrictionMngr,
