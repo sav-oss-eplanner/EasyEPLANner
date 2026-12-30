@@ -239,8 +239,11 @@ namespace Tests.InterprojectExchangeTest
             }
         }
 
+        // Раньше выключенный шлюз читался как включенный, и после сохранения
+        // обмена включался
         [TestCase("enabled = false,", false)]
         [TestCase("enabled = true,", true)]
+        // Поле не задано: шлюз включен
         [TestCase("", true)]
         public void LoadCurrentProjectSharedLuaData_ReadsGateState(
             string enabledField, bool expected)
@@ -257,6 +260,7 @@ namespace Tests.InterprojectExchangeTest
             try
             {
                 File.WriteAllText(Path.Combine(tempDir, "shared.lua"),
+                    // Настройки шлюза к проекту alt, остальные поля не заданы
                     $"remote_gateways = {{ ['alt'] = {{ {enabledField} }} }}");
 
                 typeof(InterprojectExchangeStarter).GetMethod(
