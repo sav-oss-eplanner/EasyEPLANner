@@ -152,6 +152,22 @@ namespace Tests.EplanDevices
             };
         }
 
+        [Test]
+        public void Check_IOLinkFeedbackNotSet_UsesDefaultWithoutError()
+        {
+            // Параметр в проекте не задан. Раньше проверка сообщала об ошибке,
+            // хотя у клапанов V для него есть значение по умолчанию.
+            var device = GetRandomVCDevice();
+            device.SetSubType(VC_IOLINK);
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreEqual(1, device.Parameters[IODevice.Parameter.P_FB]);
+                Assert.That(device.Check(),
+                    Does.Not.Contain(IODevice.Parameter.P_FB.Name));
+            });
+        }
+
         /// <summary>
         /// Тестирование параметров устройства
         /// </summary>

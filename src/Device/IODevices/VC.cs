@@ -39,7 +39,8 @@ namespace EplanDevice
                 case nameof(DeviceSubType.VC_IOLINK):
                     AO.Add(new IOChannel("AO", -1, -1, -1, ""));
                     AI.Add(new IOChannel("AI", -1, -1, -1, ""));
-                    parameters.Add(Parameter.P_FB, null);
+                    // Обратная связь по умолчанию есть, как у клапанов V
+                    parameters.Add(Parameter.P_FB, 1);
                     SetIOLinkSizes(ArticleName);
                     break;
 
