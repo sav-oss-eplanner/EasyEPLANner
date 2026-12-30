@@ -82,7 +82,8 @@ init_PLC_Data = function(model, table, projectName)
     local cycleTime = table.cycletime or 200
     local timeout = table.timeout or 300
     local port = table.port or 10502
-    local enabledGate = table.enabled or true
+    -- Выражение "table.enabled or true" включило бы и выключенный шлюз
+    local enabledGate = table.enabled ~= false
     local station = table.station or 0
     model:AddPLCData(emulationEnabled, cycleTime, timeout, port, enabledGate, 
                 station, projectName)

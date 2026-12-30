@@ -239,6 +239,43 @@ namespace Tests.InterprojectExchangeTest
             }
         }
 
+        // Раньше выключенный шлюз читался как включенный, и после сохранения
+        // обмена включался
+        [TestCase("enabled = false,", false)]
+        [TestCase("enabled = true,", true)]
+        // Поле не задано: шлюз включен
+        [TestCase("", true)]
+        public void LoadCurrentProjectSharedLuaData_ReadsGateState(
+            string enabledField, bool expected)
+        {
+            var starter = new InterprojectExchangeStarter();
+            var mainModel = (CurrentProjectModel)starter.CreateMainModel();
+            mainModel.ProjectName = "project";
+            mainModel.SelectedAdvancedProject = "alt";
+            starter.CreateModel().ProjectName = "alt";
+            InterprojectExchangeStarterTestHelper.InitLuaWithSystemScripts(starter);
+
+            string tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                File.WriteAllText(Path.Combine(tempDir, "shared.lua"),
+                    // Настройки шлюза к проекту alt, остальные поля не заданы
+                    $"remote_gateways = {{ ['alt'] = {{ {enabledField} }} }}");
+
+                typeof(InterprojectExchangeStarter).GetMethod(
+                    "LoadCurrentProjectSharedLuaData",
+                    BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(starter, new object[] { tempDir, "project" });
+
+                Assert.AreEqual(expected, mainModel.PacInfo.GateEnabled);
+            }
+            finally
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
+
         [Test]
         public void LoadProjectData_ReturnsFalse_WhenModelNotCreated()
         {
