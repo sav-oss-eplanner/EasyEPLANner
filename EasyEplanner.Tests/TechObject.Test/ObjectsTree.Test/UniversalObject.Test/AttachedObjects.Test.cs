@@ -232,10 +232,16 @@ namespace TechObjectTests
             });
         }
 
+        // Параметры: старое значение, новое, результат.
+        // Общих объектов нет. Раньше получалось "5 6 1 2 3"
         [TestCase("5 6", "1 2 3", "1 2 3")]
+        // Общий объект 3 остается первым, новые идут за ним
         [TestCase("3 6", "1 2 3", "3 1 2")]
+        // Прежний порядок 2, 1 сохраняется
         [TestCase("2 1", "1 2 3", "2 1 3")]
+        // Раньше ничего не было привязано
         [TestCase("", "1 2", "1 2")]
+        // Объектов стало меньше: берется новое значение как есть
         [TestCase("1 2 3", "3 1", "3 1")]
         public void MoveNewValuesInTheEndOfString_RemovesOldValuesNotInNew(
             string oldValue, string newValue, string expected)
@@ -258,6 +264,10 @@ namespace TechObjectTests
         public void GetValidTechObjNums_MutualBinding_CheckedOnlyForTechObject(
             bool isGeneric, string expected)
         {
+            // К агрегату 2 уже привязан объект 1. Привязать агрегат 2 к
+            // обычному объекту 1 нельзя: они ссылались бы друг на друга. У
+            // типового объекта 1 своя нумерация, это другой объект, и проверка
+            // не нужна.
             const int selectedObject = 1;
             var aggregate = new TechObject.TechObject("", GetN => 2, 1, 1, "",
                 -1, "", "", new BaseTechObject() { S88Level = 2 });
@@ -267,6 +277,7 @@ namespace TechObjectTests
                 {
                     BaseTechObjectManager.ObjectType.Aggregate
                 });
+            // Вместо менеджера проекта - заглушка с одним агрегатом
             typeof(BaseStrategy).GetField("techObjectManager",
                 System.Reflection.BindingFlags.NonPublic |
                 System.Reflection.BindingFlags.Instance)
