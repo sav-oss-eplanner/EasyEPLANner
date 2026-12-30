@@ -163,6 +163,8 @@ namespace EasyEPlanner.ModbusExchange
         /// <param name="parentAddress">Адрес начала внешней группы</param>
         private static void RecalculateAddressGroup(IGroup group, int parentAddress = 0)
         {
+            // Берем и сигналы подгрупп: в области могут быть только группы.
+            // Группа начинается с адреса своего первого сигнала.
             var firstSignal = group.NestedSignals.FirstOrDefault();
             if (firstSignal is null)
                 return;
@@ -174,6 +176,8 @@ namespace EasyEPlanner.ModbusExchange
                 signal.Word -= address;
             }
 
+            // В CSV адреса абсолютные, а отступ группы отсчитывается от начала
+            // внешней группы.
             group.Offset = address - parentAddress;
 
             foreach (var subgroup in group.Items.OfType<IGroup>())

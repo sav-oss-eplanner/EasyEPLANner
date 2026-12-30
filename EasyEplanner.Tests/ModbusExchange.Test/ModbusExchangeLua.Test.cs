@@ -15,6 +15,10 @@ namespace EasyEplannerTests.ModbusExchangeTest
         /// <summary>
         /// Область записи начинается не с нулевого адреса, есть группа
         /// </summary>
+        /// <remarks>
+        /// Адреса в CSV указаны в байтах, а в запросах - в регистрах по два
+        /// байта: байт 200 - это регистр 100.
+        /// </remarks>
         private const string SignalsAndGroup =
             "snd;UNKNOWN_TYPE;0;\r\n" +
             "Сигнал 1;Real;0;0\r\n" +
@@ -37,7 +41,10 @@ namespace EasyEplannerTests.ModbusExchangeTest
             "Группа 3;Struct;700;\r\n" +
             "Сигнал 3;Int;700;0\r\n";
 
+        // Число после двоеточия - количество регистров: Int занимает один,
+        // Real - два. Раньше группа записывалась в регистр 2, а не 102
         [TestCase(SignalsAndGroup, "read 0:2; write 100:2; write 102:3; ")]
+        // Раньше у групп не было отступа, и запрос начинался с регистра 0
         [TestCase(OnlyGroups, "read 300:1; read 301:2; write 350:1; ")]
         public void Exchange_RequestsRegistersFromCsv(string csv, string expected)
         {
@@ -48,6 +55,8 @@ namespace EasyEplannerTests.ModbusExchangeTest
         [TestCase(OnlyGroups)]
         public void SaveAndLoad_KeepsText(string csv)
         {
+            // Повторное сохранение не должно сдвигать адреса: отступ области
+            // при чтении и записи учитывается один раз.
             var text = SaveGateway(csv);
 
             Assert.AreEqual(text, LoadGateway(text).GetTextToSave("-- test"));
@@ -90,6 +99,7 @@ namespace EasyEplannerTests.ModbusExchangeTest
         private static IGateway LoadGateway(string text)
         {
             var lua = new Lua();
+            // Скрипт загрузки вызывает эти функции надстройки
             lua.RegisterFunction("AddSignal", null, typeof(ModbusExchangeLoader)
                 .GetMethod(nameof(ModbusExchangeLoader.AddSignal)));
             lua.RegisterFunction("GetGroup", null, typeof(ModbusExchangeLoader)
@@ -109,6 +119,8 @@ namespace EasyEplannerTests.ModbusExchangeTest
         private static string RunExchange(string gate)
         {
             var lua = new Lua();
+            // Окружение контроллера: клиент ничего не передает, а записывает
+            // запросы в log. Ответ 1 означает, что запрос выполнен.
             lua.DoString(@"
                 log = ''
                 G_PAC_INFO = function()
@@ -129,9 +141,13 @@ namespace EasyEplannerTests.ModbusExchangeTest
                         end,
                     }
                 end");
+            // Файл шлюза подключает этот модуль через require, поэтому кладем
+            // его в список уже загруженных.
             lua.DoString("package.loaded[ 'modbusexchange' ] = ( function()\n" +
                 ReadScript("modbus_exchange_pattern.lua") + "\nend )()");
             lua.DoString("gate = ( function()\n" + gate + "\nend )()");
+            // Первый вызов только выбирает станцию, каждый следующий
+            // обменивается одной группой.
             lua.DoString(@"
                 gate:Init()
                 for _ = 0, #gate.read + #gate.write do gate:Evaluate() end");
@@ -139,6 +155,10 @@ namespace EasyEplannerTests.ModbusExchangeTest
             return (string)lua["log"];
         }
 
+        /// <summary>
+        /// Прочитать скрипт из исходников. Тесты запускаются из каталога
+        /// EasyEplanner.Tests/bin/Release/net472, до корня четыре уровня.
+        /// </summary>
         private static string ReadScript(string name) =>
             File.ReadAllText(Path.Combine(
                 TestContext.CurrentContext.TestDirectory,

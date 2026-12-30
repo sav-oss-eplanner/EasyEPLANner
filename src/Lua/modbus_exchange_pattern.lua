@@ -131,6 +131,8 @@ end
 function Area(g)
     local lastSignal = g[ #g ]
     local word, data_type = lastSignal[ 1 ], lastSignal[ 3 ]
+    -- Внешние скобки обязательны: "+" выполняется раньше "and" и "or",
+    -- и без них к номеру регистра прибавлялось бы логическое значение
     return word + ( ( data_type == 'Real' or data_type == 'Float' ) and 2 or 1 )
 end
 
