@@ -160,25 +160,25 @@ namespace EasyEPlanner.ModbusExchange
         /// Пересчет адресов по группам.
         /// </summary>
         /// <param name="group">Группа сигналов</param>
-        /// <param name="parentOffset">Отступ адреса внешней группы</param>
-        private static void RecalculateAddressGroup(IGroup group, int parentOffset = 0)
+        /// <param name="parentAddress">Адрес начала внешней группы</param>
+        private static void RecalculateAddressGroup(IGroup group, int parentAddress = 0)
         {
-            var signals = group.Items.OfType<ISignal>();
-            if (!signals.Any())
+            var firstSignal = group.NestedSignals.FirstOrDefault();
+            if (firstSignal is null)
                 return;
 
-            var offset = group.NestedSignals.FirstOrDefault()?.Word ?? 0;
+            var address = firstSignal.Word;
 
-            foreach (var signal in signals)
+            foreach (var signal in group.Items.OfType<ISignal>())
             {
-                signal.Word -= offset;
+                signal.Word -= address;
             }
 
-            group.Offset = offset - parentOffset;
+            group.Offset = address - parentAddress;
 
             foreach (var subgroup in group.Items.OfType<IGroup>())
             {
-                RecalculateAddressGroup(subgroup, group.Offset);
+                RecalculateAddressGroup(subgroup, address);
             }
         }
     }

@@ -20,10 +20,10 @@ local gate =
     },
     write =
     {
-        offset = 0,
+        offset = 100,
         {
             name = '',
-            offset = 100,
+            offset = 0,
             { 0, 0, 'Word', '', 'Сигнал 3' },
         },
         {

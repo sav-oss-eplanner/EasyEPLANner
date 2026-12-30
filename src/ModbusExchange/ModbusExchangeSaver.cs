@@ -105,7 +105,7 @@ namespace EasyEPlanner.ModbusExchange
         {
             var rslt = new StringBuilder()
                 .Append($"{prefix}{{\n")
-                .Append($"{prefix}    offset = 0,\n")
+                .Append($"{prefix}    offset = {group.Offset},\n")
                 .Append(GetTextGroup(group, prefix + "    "))
                 .Append(string.Join("", group.Items.OfType<IGroup>()
                     .Select(g => GetTextGroup(g, prefix + "    "))))
@@ -121,8 +121,11 @@ namespace EasyEPlanner.ModbusExchange
         /// <param name="prefix">Отступ</param>
         private static string GetTextGroup(IGroup group, string prefix)
         {
-            var name = group.Description is Gateway.READ or Gateway.WRITE ? 
-                string.Empty : group.Description;
+            // Отступ области (чтение/запись) уже записан в самой области,
+            // при обмене он складывается с отступом группы.
+            bool isMainGroup = group.Description is Gateway.READ or Gateway.WRITE;
+            var name = isMainGroup ? string.Empty : group.Description;
+            var offset = isMainGroup ? 0 : group.Offset;
 
             var signals = group.Items.OfType<ISignal>();
 
@@ -132,7 +135,7 @@ namespace EasyEPlanner.ModbusExchange
             var rslt = new StringBuilder()
                 .Append($"{prefix}{{\n")
                 .Append($"{prefix}    name = '{name}',\n")
-                .Append($"{prefix}    offset = {group.Offset},\n")
+                .Append($"{prefix}    offset = {offset},\n")
                 .Append(string.Join("", signals
                     .Select(s => GetTextSignal(s, prefix + "    "))))
                 .Append($"{prefix}}},\n");

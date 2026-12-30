@@ -125,6 +125,9 @@
 [`modbusexchange.lua`](../../src/Lua/modbus_exchange_pattern.lua),
 которая выполняет обмен.
 
+Адрес группы при обмене равен сумме отступов (`offset`) области и группы.
+Сигналы вне групп записываются в группу с пустым именем.
+
 Пример файла модели шлюза:
 ```Lua title="gate_pou1.lua"
 --Eplanner version = {Версия надстройки}
@@ -135,10 +138,10 @@ local gate =
     port = 500,
     read =
     {
-        offset = 0,
+        offset = 500,
         {
             name = '',
-            offset = 500,
+            offset = 0,
             { 0, 0, 'Int', '', 'LiveWord' },
         },
         {
@@ -149,10 +152,10 @@ local gate =
     },
     write =
     {
-        offset = 0,
+        offset = 644,
         {
             name = '',
-            offset = 644,
+            offset = 0,
             { 0, 0, 'Int', '', 'LiveWord' },
         },
         {
