@@ -201,5 +201,79 @@ namespace TechObject.Tests
                 Assert.AreEqual(20, techObject.GetParamsManager().Float.Parameters.Count());
             });
         }
+
+        [Test]
+        public void Clone_RunPoint_BelongsToClonedState()
+        {
+            // Копия объекта помнила состояние исходного: снять опцию в копии
+            // было нельзя, а выбор другого состояния снимал ее у исходного.
+            var techObject = CreateTechObjectWithRunPoint(out var runPoint);
+
+            var clone = techObject.Clone(GetN => 2, 1, 2).ModesManager;
+            var clonedRunPoint = clone.Modes[0][(int)State.StateType.RUN];
+            Assert.AreSame(clonedRunPoint, clone.RunPointState);
+
+            // Пользователь снимает опцию в копии, исходный объект не меняется
+            clonedRunPoint.SetNewValue(string.Empty, true);
+
+            Assert.Multiple(() =>
+            {
+                Assert.IsFalse(clonedRunPoint.IsRunPoint);
+                Assert.IsNull(clone.RunPointState);
+                Assert.IsTrue(runPoint.IsRunPoint);
+                Assert.AreSame(runPoint, techObject.ModesManager.RunPointState);
+            });
+        }
+
+        [Test]
+        public void InsertCopyAndReplace_RunPoint_StaysSingle()
+        {
+            // Точка запуска в объекте одна. Раньше копия операции или состояния
+            // получала вторую, и обе сохранялись в файл.
+            var techObject = CreateTechObjectWithRunPoint(out var runPoint);
+            var modesManager = techObject.ModesManager;
+            var mode = modesManager.Modes[0];
+
+            var copy = (Mode)modesManager.InsertCopy(mode);
+            copy.Replace(copy[(int)State.StateType.IDLE], runPoint);
+
+            Assert.Multiple(() =>
+            {
+                Assert.AreSame(runPoint, modesManager.RunPointState);
+                CollectionAssert.AreEqual(new[] { runPoint }, modesManager.Modes
+                    .SelectMany(m => m.States).Where(s => s.IsRunPoint));
+            });
+
+            // Операция с точкой запуска заменена операцией без нее
+            modesManager.Replace(mode, copy);
+            Assert.IsNull(modesManager.RunPointState);
+        }
+
+        [Test]
+        public void Delete_ModeWithRunPoint_ResetsRunPoint()
+        {
+            // Раньше список операций продолжал показывать удаленную операцию
+            // как точку запуска.
+            var modesManager = CreateTechObjectWithRunPoint(out _).ModesManager;
+
+            modesManager.Delete(modesManager.Modes[0]);
+
+            Assert.IsNull(modesManager.RunPointState);
+        }
+
+        /// <summary>
+        /// Объект с одной операцией, которая запускается при старте программы
+        /// </summary>
+        /// <param name="runPoint">Состояние с этой опцией</param>
+        private static TechObject CreateTechObjectWithRunPoint(
+            out State runPoint)
+        {
+            var techObject = new TechObject("", GetN => 1, 1, 2,
+                "OBJ", -1, "", "", new BaseTechObject());
+            var mode = techObject.ModesManager.AddMode("Операция", "");
+            runPoint = mode[(int)State.StateType.RUN];
+            runPoint.SetRunPoint();
+            return techObject;
+        }
     }
 }

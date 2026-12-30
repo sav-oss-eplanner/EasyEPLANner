@@ -350,7 +350,10 @@ namespace TechObject
         public void ResetRunPoint()
         {
             IsRunPoint = false;
-            Owner.Owner.RunPointState = null;
+            // Точкой запуска может быть уже другое состояние, например когда
+            // опция сбрасывается у копии
+            if (ReferenceEquals(Owner.Owner.RunPointState, this))
+                Owner.Owner.RunPointState = null;
         }
 
         public override bool IsBoolParameter => true;
