@@ -200,6 +200,8 @@ namespace TechObject
             techObject.AddParent(this);
 
             genericTechObject.Update();
+            // Параметры типового объекта добавлены в Update(). Если включить
+            // проверку раньше, имя из доп. свойства не найдется.
             techObject.GetParamsManager().CompleteInit();
             return techObject;
         }

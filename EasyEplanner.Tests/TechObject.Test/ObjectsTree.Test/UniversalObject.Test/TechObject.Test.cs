@@ -128,6 +128,8 @@ namespace EasyEplannerTests.TechObjectTest.ObjectsTreeTest.UniversalObjecsTest
             Assert.AreSame(replaced, techObject1.AttachedObjects);
         }
 
+        // Раньше у нового объекта проходил любой текст, и ошибка находилась
+        // только после повторного открытия проекта
         [TestCase("Будет", "")]
         [TestCase("PRODUCT", "PRODUCT")]
         public void Check_NewObject_ResetsUnknownParameterInExtraProperty(

@@ -227,6 +227,9 @@ namespace TechObjectTests
         [Test]
         public void Insert_ExtraPropertyWithParameter_IsDisplayedAndChecked()
         {
+            // Объект создается из типового, в доп. свойстве которого указан
+            // параметр. Проверка должна включиться после того, как объект
+            // получит параметры типового, иначе у имени не будет номера.
             var baseTechObject = new BaseTechObject { Name = "Танк" };
             baseTechObject.AddBaseOperation("OPERATION", "Операция", 0)
                 .AddActiveParameter("CONCENTRATION", "Концентрация", "")
@@ -235,6 +238,7 @@ namespace TechObjectTests
                 m.TechObjects == new List<TechObject.TechObject>() &&
                 m.GenericTechObjects == new List<GenericTechObject>());
             var baseObject = new BaseObject("Танк", techObjectManager);
+            // Базовый объект обычно берется из описания на Lua
             typeof(BaseObject).GetField("baseTechObject",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 .SetValue(baseObject, baseTechObject);
@@ -250,6 +254,7 @@ namespace TechObjectTests
                 .BaseOperation.Properties[0];
             Assert.AreEqual("1. PRODUCT", property.DisplayText[1]);
 
+            // Имя, которого нет среди параметров, проверка сбрасывает
             property.SetNewValue("UNKNOWN");
             property.Check();
             Assert.AreEqual("", property.Value);
